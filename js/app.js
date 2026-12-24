@@ -181,7 +181,9 @@ import { initPwaGuide } from './pwa-guide.js';
     const targetContainer = rightEl.hidden ? emptyEl : rightEl;
     const containerRect = targetContainer.getBoundingClientRect();
     const destX = containerRect.left;
-    const destY = !rightEl.hidden && lastRow ? lastRow.getBoundingClientRect().bottom + 6 : containerRect.top;
+    const rawDestY = !rightEl.hidden && lastRow ? lastRow.getBoundingClientRect().bottom + 6 : containerRect.top;
+    const maxDestY = Math.max(containerRect.top, containerRect.bottom - 38);
+    const destY = Math.min(Math.max(rawDestY, containerRect.top), maxDestY);
 
     const ghost = document.createElement('div');
     ghost.className =
@@ -207,6 +209,7 @@ import { initPwaGuide } from './pwa-guide.js';
         saveState();
         renderCatalog();
         renderRight(item.id);
+        rightEl.scrollTop = rightEl.scrollHeight;
       }
     }, 290);
   }
@@ -308,6 +311,7 @@ import { initPwaGuide } from './pwa-guide.js';
       savedHomeScrollY = window.scrollY;
     }
     currentPage = page;
+    document.body.classList.toggle('is-home-page', page === 'home');
 
     if (viewHome) viewHome.hidden = page !== 'home';
     if (viewSettings) viewSettings.hidden = page !== 'settings';
@@ -477,6 +481,7 @@ import { initPwaGuide } from './pwa-guide.js';
   });
 
   renderHome();
+  document.body.classList.add('is-home-page');
   if (window.location.hash === '#/manual') {
     showPage('manual', false);
   } else if (window.location.hash === '#/settings') {

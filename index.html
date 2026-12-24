@@ -271,10 +271,10 @@
       </div>
 
       <!-- Center Split Workspace: 모바일 50:50 / 데스크톱 5:7 분할 -->
-      <main class="flex-1 grid grid-cols-2 lg:grid-cols-12 lg:gap-6 min-h-0 items-stretch">
+      <main class="flex-1 grid grid-cols-2 lg:grid-cols-12 lg:gap-6 min-h-0 overflow-hidden items-stretch">
 
         <!-- LEFT HALF: Situation Catalog -->
-        <section aria-label="기본 항목 목록" class="lg:col-span-5 border-r-[1.5px] lg:border-[1.5px] border-light-outline-variant bg-light-surface-container-low lg:bg-light-surface-container-lowest lg:rounded px-2 py-2.5 lg:p-6 flex flex-col gap-2 lg:gap-4">
+        <section aria-label="기본 항목 목록" class="lg:col-span-5 border-r-[1.5px] lg:border-[1.5px] border-light-outline-variant bg-light-surface-container-low lg:bg-light-surface-container-lowest lg:rounded px-2 py-2.5 lg:p-6 flex flex-col gap-2 lg:gap-4 min-h-0 overflow-hidden">
           <div class="flex items-center justify-between px-1 pb-1 lg:pb-3 border-b border-light-outline-variant gap-1">
             <div class="flex items-center gap-1.5 min-w-0">
               <span data-design-text-token="label-md" class="font-label text-label-md lg:text-title-lg lg:font-title text-light-on-surface-variant lg:text-light-on-surface">항목 선택</span>
@@ -288,13 +288,13 @@
             <!-- Rendered by JS -->
           </div>
 
-          <div id="mobile-catalog-list" class="flex-1 flex flex-col gap-1.5 lg:gap-2.5 overflow-y-auto lg:max-h-[540px] lg:pr-1">
+          <div id="mobile-catalog-list" class="flex-1 min-h-0 flex flex-col gap-1.5 lg:gap-2.5 overflow-y-auto pr-0.5">
             <!-- Rendered by JS -->
           </div>
         </section>
 
         <!-- RIGHT HALF: Packed / Active Checklist -->
-        <section aria-label="내 체크리스트" class="lg:col-span-7 lg:border-[1.5px] lg:border-light-outline-variant bg-light-surface-container-lowest lg:rounded px-2 py-2.5 lg:p-6 flex flex-col gap-2 lg:gap-4 lg:min-h-[580px]">
+        <section aria-label="내 체크리스트" class="lg:col-span-7 lg:border-[1.5px] lg:border-light-outline-variant bg-light-surface-container-lowest lg:rounded px-2 py-2.5 lg:p-6 flex flex-col gap-2 lg:gap-4 min-h-0 overflow-hidden">
           <div class="flex items-center justify-between px-1 pb-1 lg:pb-3 border-b border-light-outline-variant">
             <span data-design-text-token="label-md" class="font-label text-label-md lg:text-title-lg lg:font-title text-light-primary">챙길 목록</span>
             <div class="flex items-center gap-2 shrink-0">
@@ -307,7 +307,7 @@
             </div>
           </div>
 
-          <div id="mobile-right-list" class="flex-1 flex flex-col gap-1.5 lg:gap-2.5 overflow-y-auto">
+          <div id="mobile-right-list" class="flex-1 min-h-0 flex flex-col gap-1.5 lg:gap-2.5 overflow-y-auto pr-0.5">
             <!-- Rendered by JS -->
           </div>
 

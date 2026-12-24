@@ -34,6 +34,24 @@ body {
   overflow-x: clip;
 }
 
+/* 홈 화면 좌우 독립 스크롤 (뷰포트 높이 고정 + 내부 영역만 스크롤) */
+body.is-home-page {
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+body.is-home-page .app-shell {
+  flex: 1 1 0%;
+  min-height: 0;
+  overflow-y: hidden;
+}
+
+#mobile-catalog-list,
+#mobile-right-list {
+  overscroll-behavior: contain;
+}
+
 /* 모달 오픈 시 배경 스크롤 잠금 (전역 지침 4) */
 html.modal-open,
 body.modal-open {
