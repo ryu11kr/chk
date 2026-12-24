@@ -131,21 +131,37 @@ function checkCompletedDialog() {
   }
 }
 
-function performReload() {
+export async function clearAllWebCaches() {
+  try {
+    if ('caches' in window) {
+      const keys = await window.caches.keys();
+      await Promise.all(keys.map((key) => window.caches.delete(key)));
+    }
+  } catch {
+    /* ignore cache purge errors */
+  }
+}
+
+async function performReload() {
   if (isReloading) return;
   isReloading = true;
   if (latestKnownBuild) {
     writeStoredBuild(UPDATE_TARGET_BUILD_KEY, latestKnownBuild);
   }
+  await clearAllWebCaches();
   if (waitingWorker) {
     try {
       waitingWorker.postMessage({ type: 'SKIP_WAITING' });
+      setTimeout(() => {
+        window.location.reload();
+      }, 1200);
+      return;
     } catch {
       window.location.reload();
+      return;
     }
-  } else {
-    window.location.reload();
   }
+  window.location.reload();
 }
 
 export async function checkForUpdates(manual = false) {

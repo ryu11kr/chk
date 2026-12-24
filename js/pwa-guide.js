@@ -2,7 +2,7 @@
  * 체크첩 — PWA 설치(원클릭 + 브라우저별 분기 안내), 앱 공유, 수동 업데이트 확인
  */
 
-import { checkForUpdates } from './app-updater.js';
+import { checkForUpdates, clearAllWebCaches } from './app-updater.js';
 
 let deferredPrompt = window.__pwaDeferredInstall || null;
 
@@ -101,6 +101,7 @@ export function initPwaGuide({ showToast, setModalVisible }) {
   const manualInstallBtn = document.getElementById('pwa-install-btn');
   const shareBtn = document.getElementById('share-app-btn');
   const manualUpdateBtn = document.getElementById('manual-check-update-btn');
+  const clearCacheBtn = document.getElementById('clear-cache-reload-btn');
 
   const guideModal = document.getElementById('install-guide-modal');
   const guideBadge = document.getElementById('install-guide-env-badge');
@@ -155,7 +156,22 @@ export function initPwaGuide({ showToast, setModalVisible }) {
         deferredPrompt = null;
         window.__pwaDeferredInstall = null;
         if (outcome === 'accepted') {
-          syncInstallButtons();
+          if (clearCacheBtn) {
+    clearCacheBtn.addEventListener('click', async () => {
+      await clearAllWebCaches();
+      if ('serviceWorker' in navigator) {
+        try {
+          const regs = await navigator.serviceWorker.getRegistrations();
+          await Promise.all(regs.map((r) => r.update()));
+        } catch {
+          /* ignore */
+        }
+      }
+      window.location.reload();
+    });
+  }
+
+  syncInstallButtons();
         }
         return;
       } catch {
@@ -167,20 +183,65 @@ export function initPwaGuide({ showToast, setModalVisible }) {
 
   window.addEventListener('pwa-install-ready', () => {
     deferredPrompt = window.__pwaDeferredInstall || null;
-    syncInstallButtons();
+    if (clearCacheBtn) {
+    clearCacheBtn.addEventListener('click', async () => {
+      await clearAllWebCaches();
+      if ('serviceWorker' in navigator) {
+        try {
+          const regs = await navigator.serviceWorker.getRegistrations();
+          await Promise.all(regs.map((r) => r.update()));
+        } catch {
+          /* ignore */
+        }
+      }
+      window.location.reload();
+    });
+  }
+
+  syncInstallButtons();
   });
 
   window.addEventListener('beforeinstallprompt', (e) => {
     e.preventDefault();
     deferredPrompt = e;
     window.__pwaDeferredInstall = e;
-    syncInstallButtons();
+    if (clearCacheBtn) {
+    clearCacheBtn.addEventListener('click', async () => {
+      await clearAllWebCaches();
+      if ('serviceWorker' in navigator) {
+        try {
+          const regs = await navigator.serviceWorker.getRegistrations();
+          await Promise.all(regs.map((r) => r.update()));
+        } catch {
+          /* ignore */
+        }
+      }
+      window.location.reload();
+    });
+  }
+
+  syncInstallButtons();
   });
 
   window.addEventListener('appinstalled', () => {
     deferredPrompt = null;
     window.__pwaDeferredInstall = null;
-    syncInstallButtons();
+    if (clearCacheBtn) {
+    clearCacheBtn.addEventListener('click', async () => {
+      await clearAllWebCaches();
+      if ('serviceWorker' in navigator) {
+        try {
+          const regs = await navigator.serviceWorker.getRegistrations();
+          await Promise.all(regs.map((r) => r.update()));
+        } catch {
+          /* ignore */
+        }
+      }
+      window.location.reload();
+    });
+  }
+
+  syncInstallButtons();
     closeInstallGuideModal();
     showToast('홈 화면에 체크첩이 설치되었습니다.');
   });
@@ -243,6 +304,21 @@ export function initPwaGuide({ showToast, setModalVisible }) {
       } else {
         showToast('현재 최신 버전입니다.');
       }
+    });
+  }
+
+  if (clearCacheBtn) {
+    clearCacheBtn.addEventListener('click', async () => {
+      await clearAllWebCaches();
+      if ('serviceWorker' in navigator) {
+        try {
+          const regs = await navigator.serviceWorker.getRegistrations();
+          await Promise.all(regs.map((r) => r.update()));
+        } catch {
+          /* ignore */
+        }
+      }
+      window.location.reload();
     });
   }
 
