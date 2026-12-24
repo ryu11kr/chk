@@ -67,29 +67,17 @@ select {
   animation: slideInMobile 180ms ease-out forwards;
 }
 
-/* 가로 스크롤 카테고리 스트립 */
+/* 가로 스크롤 카테고리 스트립 (기본 스크롤바 숨김) */
 .category-scrollbar {
   touch-action: pan-x;
-  scrollbar-width: thin;
-  scrollbar-color: #6F7A71 #EBEFE9;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
 }
 
 .category-scrollbar::-webkit-scrollbar {
-  height: 4px;
-}
-
-.category-scrollbar::-webkit-scrollbar-track {
-  background: #EBEFE9;
-  border-radius: 9999px;
-}
-
-.category-scrollbar::-webkit-scrollbar-thumb {
-  background: #6F7A71;
-  border-radius: 9999px;
-}
-
-.category-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: #005232;
+  display: none;
+  width: 0;
+  height: 0;
 }
 
 /* 업데이트 띠배너: 문서 흐름 상단 전체 폭 (전역 지침 8) */
