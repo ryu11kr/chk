@@ -413,23 +413,49 @@ import { initPwaGuide } from './pwa-guide.js';
       e.preventDefault();
       const nameInput = document.getElementById('item-name-input');
       if (!nameInput) return;
-      const text = nameInput.value.trim();
-      if (!text) return;
+      const itemsToAdd = Array.from(
+        new Set(
+          nameInput.value
+            .split(',')
+            .map((s) => s.trim())
+            .filter(Boolean)
+        )
+      );
+      if (itemsToAdd.length === 0) return;
+
       const scopeEl = document.querySelector('input[name="item-add-scope"]:checked');
       const scope = scopeEl ? scopeEl.value : 'once';
+      const nowBase = Date.now();
+      let addedCount = 0;
 
       if (scope === 'once') {
-        const newId = `once-${Date.now()}`;
-        state.rightItems.push({ id: newId, text, checked: false });
+        let lastId = null;
+        itemsToAdd.forEach((text, idx) => {
+          const newId = `once-${nowBase}-${idx}`;
+          state.rightItems.push({ id: newId, text, checked: false });
+          lastId = newId;
+          addedCount += 1;
+        });
         saveState();
-        renderRight(newId);
+        renderRight(lastId);
       } else {
         const cat = state.categories.find((c) => c.id === state.activeCategoryId);
         if (cat) {
-          cat.items.push({ id: `c-${Date.now()}`, text });
+          itemsToAdd.forEach((text, idx) => {
+            if (!cat.items.some((existing) => existing.text === text)) {
+              cat.items.push({ id: `c-${nowBase}-${idx}`, text });
+              addedCount += 1;
+            }
+          });
           saveState();
           renderCatalog();
         }
+      }
+
+      if (addedCount > 1) {
+        showToast(`${addedCount}개 항목이 추가되었습니다.`);
+      } else if (addedCount === 0 && scope === 'permanent') {
+        showToast('이미 등록된 항목입니다.');
       }
       itemForm.reset();
       setModalVisible(itemModal, false);

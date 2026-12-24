@@ -271,14 +271,34 @@ export function createSettingsController({
         e.preventDefault();
         const input = document.getElementById('settings-item-input');
         if (!input) return;
-        const text = input.value.trim();
-        if (!text) return;
+        const itemsToAdd = Array.from(
+          new Set(
+            input.value
+              .split(',')
+              .map((s) => s.trim())
+              .filter(Boolean)
+          )
+        );
+        if (itemsToAdd.length === 0) return;
+
         const cat = state.categories.find((c) => c.id === state.settingsCategoryId);
         if (cat) {
-          cat.items.push({ id: `c-${Date.now()}`, text });
+          const nowBase = Date.now();
+          let addedCount = 0;
+          itemsToAdd.forEach((text, idx) => {
+            if (!cat.items.some((existing) => existing.text === text)) {
+              cat.items.push({ id: `c-${nowBase}-${idx}`, text });
+              addedCount += 1;
+            }
+          });
           saveState();
           renderHome();
           renderSettingsPage();
+          if (addedCount > 1) {
+            showToast(`${addedCount}개 항목이 추가되었습니다.`);
+          } else if (addedCount === 0) {
+            showToast('이미 등록된 항목입니다.');
+          }
         }
         itemForm.reset();
       });
