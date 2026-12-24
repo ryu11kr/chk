@@ -1,0 +1,782 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>체크첩 — 좌우 분할 체크리스트</title>
+  <meta name="description" content="장보기·여행·입원 등 상황별 준비물을 왼쪽에서 골라 담고 오른쪽에서 완료 체크하며 달력에 기록하는 무료 좌우 분할 체크리스트 PWA입니다.">
+  <meta name="keywords" content="체크첩, 체크리스트, 준비물 리스트, 장보기 체크리스트, 여행 준비물, 입원 준비물, PWA, 무료 체크리스트">
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
+  <meta name="theme-color" content="#005232">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="체크첩">
+  <link rel="canonical" href="https://chk.uxpwa.com/">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+  <link rel="apple-touch-icon" href="./icons/icon-192.png">
+
+  <!-- Open Graph / Twitter -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="체크첩">
+  <meta property="og:title" content="체크첩 — 좌우 분할 체크리스트">
+  <meta property="og:description" content="왼쪽에서 골라 담고, 오른쪽에서 완료 체크하며 달력에 날짜별로 기록하는 실무·생활 체크리스트">
+  <meta property="og:url" content="https://chk.uxpwa.com/">
+  <meta property="og:image" content="https://chk.uxpwa.com/icons/icon-512.png">
+  <meta property="og:locale" content="ko_KR">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="체크첩 — 좌우 분할 체크리스트">
+  <meta name="twitter:description" content="상황별 준비물을 왼쪽에서 눌러 담고 오른쪽에서 완료 체크하세요.">
+  <meta name="twitter:image" content="https://chk.uxpwa.com/icons/icon-512.png">
+
+  <!-- Schema.org JSON-LD (SEO / GEO) -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebApplication",
+        "name": "체크첩",
+        "alternateName": "CheckChub",
+        "url": "https://chk.uxpwa.com/",
+        "applicationCategory": "ProductivityApplication",
+        "operatingSystem": "Web, iOS, Android, Windows, macOS",
+        "inLanguage": "ko",
+        "isAccessibleForFree": true,
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "KRW"
+        },
+        "description": "장보기·여행·입원 등 상황별 기본 항목을 왼쪽에서 골라 담고 오른쪽 챙길 목록에서 완료 체크하며 달력에 저장하는 좌우 분할 체크리스트 PWA"
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "체크첩은 무료로 바로 사용할 수 있나요?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "네, 별도 회원가입이나 설치 없이 브라우저에서 즉시 무료로 사용할 수 있으며 홈 화면에 앱으로 추가해 오프라인에서도 동작합니다."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "작성한 체크리스트를 날짜별로 저장할 수 있나요?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "오른쪽 챙길 목록의 저장 버튼을 누르면 달력에서 원하는 날짜를 선택해 제목과 함께 기록으로 저장하고, 언제든 다시 열어 체크하거나 수정할 수 있습니다."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">
+    globalThis.tailwind = globalThis.tailwind || {};
+    globalThis.tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            'accent': '#D97706',
+            'success': '#1B6B46',
+            'warning': '#B56100',
+            'light-primary': '#005232',
+            'light-on-primary': '#FFFFFF',
+            'light-primary-container': '#1B6B46',
+            'light-on-primary-container': '#9BE9BA',
+            'light-secondary': '#904D00',
+            'light-on-secondary': '#FFFFFF',
+            'light-secondary-container': '#FE932C',
+            'light-on-secondary-container': '#663500',
+            'light-tertiary': '#763036',
+            'light-on-tertiary': '#FFFFFF',
+            'light-tertiary-container': '#93474C',
+            'light-on-tertiary-container': '#FFCCCD',
+            'light-error': '#BA1A1A',
+            'light-on-error': '#FFFFFF',
+            'light-error-container': '#FFDAD6',
+            'light-on-error-container': '#93000A',
+            'light-background': '#F7FAF5',
+            'light-on-background': '#181D19',
+            'light-surface': '#F7FAF5',
+            'light-surface-dim': '#D7DBD6',
+            'light-surface-bright': '#F7FAF5',
+            'light-surface-container-lowest': '#FFFFFF',
+            'light-surface-container-low': '#F1F5EF',
+            'light-surface-container': '#EBEFE9',
+            'light-surface-container-high': '#E6E9E4',
+            'light-surface-container-highest': '#E0E3DE',
+            'light-on-surface': '#181D19',
+            'light-surface-variant': '#DBE5DB',
+            'light-on-surface-variant': '#3F4942',
+            'light-outline': '#6F7A71',
+            'light-outline-variant': '#BFC9C0',
+            'light-inverse-surface': '#2D312E',
+            'light-inverse-on-surface': '#EEF2EC',
+            'light-inverse-primary': '#8AD7A9'
+          },
+          borderRadius: {
+            'sm': '4px',
+            'DEFAULT': '8px',
+            'md': '8px',
+            'lg': '12px',
+            'full': '9999px'
+          },
+          spacing: {
+            'gutter-xs': '4px',
+            'gutter-sm': '8px',
+            'gutter-md': '16px',
+            'gutter-lg': '24px',
+            'gutter-xl': '32px',
+            'section': '40px',
+            'page-margin': '32px'
+          },
+          fontFamily: {
+            'display': ['"Hahmlet"', 'sans-serif'],
+            'headline': ['"Hahmlet"', 'sans-serif'],
+            'title': ['"Noto Sans KR"', 'sans-serif'],
+            'body': ['"Noto Sans KR"', 'sans-serif'],
+            'label': ['"Noto Sans KR"', 'sans-serif'],
+            'mono': ['"IBM Plex Mono"', 'monospace']
+          },
+          fontSize: {
+            'display-lg': ['40px', { lineHeight: '48px', letterSpacing: '-0.5px', fontWeight: '700' }],
+            'display-lg-mobile': ['30px', { lineHeight: '38px', letterSpacing: '-0.25px', fontWeight: '700' }],
+            'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '600' }],
+            'headline-md': ['22px', { lineHeight: '30px', letterSpacing: '-0.2px', fontWeight: '600' }],
+            'title-lg': ['18px', { lineHeight: '26px', letterSpacing: '-0.1px', fontWeight: '700' }],
+            'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+            'body-lg': ['15px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+            'body-md': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+            'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+            'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+            'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '500' }],
+            'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }]
+          },
+          transitionDuration: {
+            'state-change': '120ms',
+            'progress-fill': '240ms',
+            'card-hover': '150ms'
+          },
+          transitionTimingFunction: {
+            'state-change': 'ease-out',
+            'progress-fill': 'cubic-bezier(0.2, 0, 0, 1)',
+            'card-hover': 'ease-out'
+          }
+        }
+      }
+    };
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Hahmlet:wght@600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+  <link rel="stylesheet" href="./css/styles.css">
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased min-h-screen min-h-[100dvh] flex flex-col">
+
+  <!-- Update Banner (문서 흐름 최상단 전체 폭, 상단바 가림 방지) -->
+  <div id="update-banner" hidden class="update-banner" role="region" aria-label="앱 업데이트 알림">
+    <div class="update-banner-inner">
+      <div class="flex items-center gap-2 min-w-0">
+        <span class="material-symbols-outlined text-[18px] shrink-0" aria-hidden="true">system_update</span>
+        <span id="update-banner-text" class="font-label text-label-md truncate">새 버전이 준비되었습니다.</span>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="update-later-btn" type="button" class="px-2.5 py-1 rounded border border-white/40 text-white font-label text-label-sm hover:bg-white/10 transition-colors">나중에</button>
+        <button id="update-now-btn" type="button" class="px-3 py-1 rounded bg-white text-light-primary font-label text-label-sm hover:bg-light-surface-container-low transition-colors">지금 업데이트</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- App Shell: 모바일 430px / 데스크톱 1200px 반응형 확장 -->
+  <div class="app-shell flex-1 w-full max-w-[430px] lg:max-w-[1200px] mx-auto bg-light-surface-container-lowest lg:bg-transparent flex flex-col min-h-0">
+
+    <!-- PAGE 1: HOME (좌우 분할 체크리스트) -->
+    <div id="view-home" class="flex-1 flex flex-col min-h-0 lg:gap-6 lg:px-page-margin lg:py-6">
+      <!-- Top Completion Rate Bar -->
+      <header class="bg-light-surface-container-lowest border-b-[1.5px] lg:border-[1.5px] border-light-outline-variant lg:rounded px-4 pt-3.5 pb-3 lg:p-5 flex flex-col gap-2.5 lg:gap-3 sticky top-0 lg:static z-20">
+        <div class="flex items-center justify-between gap-2 lg:gap-4">
+          <div class="flex items-center gap-2 lg:gap-3">
+            <div class="w-7 h-7 lg:w-9 lg:h-9 rounded bg-light-primary text-light-on-primary flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-[16px] lg:text-[20px]" aria-hidden="true">fact_check</span>
+            </div>
+            <div class="flex flex-col">
+              <span data-design-text-token="title-md" class="font-title text-title-md lg:text-title-lg text-light-on-surface leading-tight">체크첩</span>
+              <span class="hidden lg:inline font-label text-label-sm text-light-on-surface-variant">왼쪽에서 골라 담고, 오른쪽에서 완료 체크하세요</span>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2 lg:gap-4">
+            <div class="flex items-baseline gap-2 lg:bg-light-surface-container-low lg:border-[1.5px] lg:border-light-outline-variant lg:rounded lg:px-4 lg:py-2">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">완료율</span>
+              <span id="mobile-percent" data-design-text-token="title-lg" class="font-headline text-title-lg lg:text-headline-md text-light-primary tabular-nums">0%</span>
+              <span id="mobile-ratio" data-design-text-token="mono-md" class="font-mono text-mono-md text-light-on-surface-variant tabular-nums">0/0</span>
+            </div>
+
+            <!-- Desktop Quick Nav -->
+            <nav aria-label="데스크톱 상단 메뉴" class="hidden lg:flex items-center gap-2">
+              <button type="button" data-nav-target="calendar" class="desktop-nav-btn inline-flex items-center gap-1.5 px-3 py-2 rounded border-[1.5px] border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:border-light-primary hover:text-light-primary font-label text-label-md transition-colors">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">calendar_month</span>
+                <span>달력</span>
+              </button>
+              <button type="button" data-nav-target="settings" class="desktop-nav-btn inline-flex items-center gap-1.5 px-3 py-2 rounded border-[1.5px] border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:border-light-primary hover:text-light-primary font-label text-label-md transition-colors">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">settings</span>
+                <span>설정</span>
+              </button>
+              <button type="button" data-nav-target="manual" class="desktop-nav-btn inline-flex items-center gap-1.5 px-3 py-2 rounded border-[1.5px] border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:border-light-primary hover:text-light-primary font-label text-label-md transition-colors">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">menu_book</span>
+                <span>매뉴얼</span>
+              </button>
+            </nav>
+          </div>
+        </div>
+
+        <div class="w-full h-2 lg:h-2.5 bg-light-surface-container rounded-full overflow-hidden">
+          <div id="mobile-progress-bar" class="h-full bg-light-primary rounded-full transition-[width] duration-progress-fill ease-progress-fill" style="width: 0%;"></div>
+        </div>
+
+        <!-- Category Strip (모바일에서는 헤더 내 가로 스트립, 데스크톱에서는 좌측 카드 내부로도 동기화) -->
+        <div id="mobile-category-tabs" class="category-scrollbar lg:hidden flex items-center gap-1.5 overflow-x-auto pt-0.5 pb-1.5 whitespace-nowrap" role="tablist" aria-label="카테고리 선택">
+          <!-- Rendered by JS -->
+        </div>
+      </header>
+
+      <!-- History Edit Mode Banner -->
+      <div id="history-edit-banner" hidden class="bg-light-surface-variant border-b-[1.5px] lg:border-[1.5px] border-light-primary lg:rounded px-4 py-2 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-1.5 min-w-0">
+          <span class="material-symbols-outlined text-[16px] text-light-primary shrink-0" aria-hidden="true">edit_note</span>
+          <span id="history-edit-banner-label" data-design-text-token="label-md" class="font-label text-label-md text-light-primary truncate">수정 중</span>
+        </div>
+        <button id="history-edit-cancel-btn" type="button" class="px-2.5 py-0.5 rounded border border-light-primary bg-light-surface-container-lowest text-light-primary font-label text-label-sm shrink-0 hover:bg-light-surface-container-low transition-colors">취소</button>
+      </div>
+
+      <!-- Center Split Workspace: 모바일 50:50 / 데스크톱 5:7 분할 -->
+      <main class="flex-1 grid grid-cols-2 lg:grid-cols-12 lg:gap-6 min-h-0 items-stretch">
+
+        <!-- LEFT HALF: Situation Catalog -->
+        <section aria-label="기본 항목 목록" class="lg:col-span-5 border-r-[1.5px] lg:border-[1.5px] border-light-outline-variant bg-light-surface-container-low lg:bg-light-surface-container-lowest lg:rounded px-2 py-2.5 lg:p-6 flex flex-col gap-2 lg:gap-4">
+          <div class="flex items-center justify-between px-1 pb-1 lg:pb-3 border-b border-light-outline-variant gap-1">
+            <div class="flex items-center gap-1.5 min-w-0">
+              <span data-design-text-token="label-md" class="font-label text-label-md lg:text-title-lg lg:font-title text-light-on-surface-variant lg:text-light-on-surface">항목 선택</span>
+              <span id="mobile-catalog-count" data-design-text-token="label-sm" class="font-mono text-label-sm lg:text-mono-md text-light-on-surface-variant tabular-nums">0</span>
+            </div>
+            <button id="mobile-add-item-btn" type="button" class="px-2 lg:px-3 py-0.5 lg:py-1.5 rounded border border-light-primary bg-light-surface-container-lowest text-light-primary hover:bg-light-surface-variant font-label text-label-sm lg:text-label-md shrink-0 transition-colors">+ 추가</button>
+          </div>
+
+          <!-- Desktop Category Tabs -->
+          <div id="desktop-category-tabs" class="hidden lg:flex flex-wrap items-center gap-2" role="tablist" aria-label="데스크톱 카테고리 선택">
+            <!-- Rendered by JS -->
+          </div>
+
+          <div id="mobile-catalog-list" class="flex-1 flex flex-col gap-1.5 lg:gap-2.5 overflow-y-auto lg:max-h-[540px] lg:pr-1">
+            <!-- Rendered by JS -->
+          </div>
+        </section>
+
+        <!-- RIGHT HALF: Packed / Active Checklist -->
+        <section aria-label="내 체크리스트" class="lg:col-span-7 lg:border-[1.5px] lg:border-light-outline-variant bg-light-surface-container-lowest lg:rounded px-2 py-2.5 lg:p-6 flex flex-col gap-2 lg:gap-4 lg:min-h-[580px]">
+          <div class="flex items-center justify-between px-1 pb-1 lg:pb-3 border-b border-light-outline-variant">
+            <span data-design-text-token="label-md" class="font-label text-label-md lg:text-title-lg lg:font-title text-light-primary">챙길 목록</span>
+            <div class="flex items-center gap-2 shrink-0">
+              <button id="mobile-reset-btn" type="button" class="text-light-on-surface-variant hover:text-light-primary transition-colors lg:px-2 lg:py-1">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm lg:text-label-md">초기화</span>
+              </button>
+              <button id="mobile-save-btn" type="button" class="px-2 lg:px-3.5 py-0.5 lg:py-1.5 rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container transition-colors">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm lg:text-label-md">저장</span>
+              </button>
+            </div>
+          </div>
+
+          <div id="mobile-right-list" class="flex-1 flex flex-col gap-1.5 lg:gap-2.5 overflow-y-auto">
+            <!-- Rendered by JS -->
+          </div>
+
+          <div id="mobile-empty-state" hidden class="flex-1 flex flex-col items-center justify-center text-center px-2 py-8 lg:py-16 gap-2 lg:border-[1.5px] lg:border-dashed lg:border-light-outline-variant lg:rounded lg:bg-light-surface-container-low">
+            <span class="material-symbols-outlined text-[24px] lg:text-[34px] text-light-outline" aria-hidden="true">arrow_back</span>
+            <p data-design-text-token="label-md" class="font-label text-label-md lg:text-body-md text-light-on-surface-variant text-pretty">왼쪽 항목을 누르면 여기에 채워집니다</p>
+          </div>
+        </section>
+
+      </main>
+    </div>
+
+    <!-- PAGE 2: SETTINGS (바닥페이지) -->
+    <div id="view-settings" hidden class="flex-1 flex flex-col min-h-0 bg-light-surface-container-lowest lg:my-6 lg:border-[1.5px] lg:border-light-outline-variant lg:rounded lg:max-w-[760px] lg:w-full lg:mx-auto">
+      <header class="bg-light-surface-container-lowest border-b-[1.5px] border-light-outline-variant px-4 py-3 flex items-center justify-between sticky top-0 z-20 lg:rounded-t">
+        <button id="settings-back-btn" type="button" class="flex items-center gap-1 text-light-on-surface hover:text-light-primary transition-colors min-h-[36px]">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_back</span>
+          <span data-design-text-token="label-lg" class="font-label text-label-lg">체크리스트</span>
+        </button>
+        <h1 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">설정</h1>
+        <div class="w-16" aria-hidden="true"></div>
+      </header>
+
+      <div class="flex-1 px-4 lg:px-6 py-4 lg:py-6 flex flex-col gap-6 overflow-y-auto">
+        <!-- Section 0: Google 로그인 및 동기화 -->
+        <section class="flex flex-col gap-3">
+          <div class="flex items-center justify-between">
+            <h2 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Google 로그인 및 동기화</h2>
+            <span id="google-sync-badge" data-design-text-token="label-sm" class="px-2 py-0.5 rounded-full border border-light-outline-variant bg-light-surface-container text-light-on-surface-variant font-label text-label-sm">미연결</span>
+          </div>
+
+          <div class="p-3 lg:p-4 rounded border-[1.5px] border-light-outline-variant bg-light-surface-container-low flex flex-col gap-3">
+            <!-- Signed Out: Google Login Form -->
+            <div id="google-login-box" class="flex flex-col gap-2.5">
+              <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant text-pretty">Google 계정으로 로그인하면 커스텀 카테고리·항목과 달력에 저장된 체크리스트까지 이 기기에 계정별로 분리·동기화됩니다.</p>
+              <form id="settings-google-form" class="flex flex-col gap-2">
+                <div class="flex items-center rounded border-[1.5px] border-light-outline-variant bg-light-surface-container-lowest focus-within:border-light-primary overflow-hidden">
+                  <input id="google-email-input" type="text" inputmode="email" autocapitalize="none" autocomplete="username" required placeholder="지메일 아이디 (예: hong)" class="flex-1 min-w-0 px-3 py-2 border-0 bg-transparent font-body text-body-md text-light-on-surface focus:ring-0">
+                  <span data-design-text-token="body-md" class="pr-3 font-body text-body-md text-light-on-surface-variant shrink-0 select-none">@gmail.com</span>
+                </div>
+                <button type="submit" class="w-full py-2.5 px-3 rounded bg-light-primary text-light-on-primary font-label text-label-md flex items-center justify-center gap-1.5 hover:bg-light-primary-container transition-colors">
+                  <span class="material-symbols-outlined text-[18px]" aria-hidden="true">account_circle</span>
+                  <span data-design-text-token="label-md">Google 계정으로 로그인</span>
+                </button>
+              </form>
+            </div>
+
+            <!-- Signed In: Sync Controls -->
+            <div id="google-sync-box" hidden class="flex flex-col gap-2.5">
+              <div class="flex items-center justify-between gap-2 pb-2 border-b border-light-outline-variant">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="material-symbols-outlined text-[20px] text-light-primary shrink-0" aria-hidden="true">account_circle</span>
+                  <div class="flex flex-col min-w-0">
+                    <span id="google-account-email" data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface truncate">user@gmail.com</span>
+                    <span id="google-last-sync" data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">방금 동기화됨</span>
+                  </div>
+                </div>
+                <button id="google-logout-btn" type="button" class="px-2.5 py-1 rounded border-[1.5px] border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface-variant hover:border-light-error hover:text-light-error font-label text-label-sm shrink-0 transition-colors">로그아웃</button>
+              </div>
+
+              <div class="grid grid-cols-3 gap-1.5">
+                <div class="px-2 py-1.5 rounded border border-light-outline-variant bg-light-surface-container-lowest flex flex-col">
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">카테고리·항목</span>
+                  <span id="sync-count-categories" data-design-text-token="label-md" class="font-mono text-label-md text-light-primary tabular-nums">0 / 0</span>
+                </div>
+                <div class="px-2 py-1.5 rounded border border-light-outline-variant bg-light-surface-container-lowest flex flex-col">
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">달력 체크리스트</span>
+                  <span id="sync-count-history" data-design-text-token="label-md" class="font-mono text-label-md text-light-primary tabular-nums">0건</span>
+                </div>
+                <div class="px-2 py-1.5 rounded border border-light-outline-variant bg-light-surface-container-lowest flex flex-col">
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">챙길 목록</span>
+                  <span id="sync-count-right" data-design-text-token="label-md" class="font-mono text-label-md text-light-primary tabular-nums">0개</span>
+                </div>
+              </div>
+
+              <label class="flex items-center justify-between gap-2 cursor-pointer">
+                <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface">카테고리·항목·달력 자동 동기화</span>
+                <input id="google-auto-sync" type="checkbox" checked class="w-4 h-4 accent-light-primary rounded">
+              </label>
+
+              <button id="google-sync-now-btn" type="button" class="w-full py-2 px-3 rounded border-[1.5px] border-light-primary bg-light-surface-container-lowest text-light-primary hover:bg-light-surface-variant font-label text-label-md flex items-center justify-center gap-1.5 transition-colors">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">sync</span>
+                <span id="google-sync-now-label" data-design-text-token="label-md">지금 동기화</span>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Section 1: 카테고리 추가 / 삭제 -->
+        <section class="flex flex-col gap-3 pt-4 border-t-[1.5px] border-light-outline-variant">
+          <div class="flex items-center justify-between">
+            <h2 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">카테고리 관리</h2>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">추가 · 삭제</span>
+          </div>
+          <form id="settings-cat-form" class="flex gap-1.5">
+            <input id="settings-cat-input" type="text" required placeholder="새 카테고리 이름 (예: 캠핑)" class="flex-1 min-w-0 px-3 py-2 rounded border-[1.5px] border-light-outline-variant font-body text-body-md focus:border-light-primary focus:ring-0">
+            <button type="submit" class="px-3.5 py-2 rounded bg-light-primary text-light-on-primary font-label text-label-md shrink-0 hover:bg-light-primary-container transition-colors">추가</button>
+          </form>
+          <div id="settings-cat-list" class="flex flex-col gap-1.5">
+            <!-- Rendered by JS -->
+          </div>
+        </section>
+
+        <!-- Section 2: 카테고리별 항목 추가 / 삭제 -->
+        <section class="flex flex-col gap-3 pt-4 border-t-[1.5px] border-light-outline-variant">
+          <div class="flex items-center justify-between">
+            <h2 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">카테고리별 항목 관리</h2>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">탭을 눌러 전환</span>
+          </div>
+
+          <div id="settings-cat-tabs" class="category-scrollbar flex items-center gap-1.5 overflow-x-auto pb-0.5" role="tablist" aria-label="관리할 카테고리 선택">
+            <!-- Rendered by JS -->
+          </div>
+
+          <form id="settings-item-form" class="flex gap-1.5">
+            <input id="settings-item-input" type="text" required placeholder="추가할 항목 (예: 여분 충전선)" class="flex-1 min-w-0 px-3 py-2 rounded border-[1.5px] border-light-outline-variant font-body text-body-md focus:border-light-primary focus:ring-0">
+            <button type="submit" class="px-3.5 py-2 rounded bg-light-primary text-light-on-primary font-label text-label-md shrink-0 hover:bg-light-primary-container transition-colors">추가</button>
+          </form>
+          <div id="settings-item-list" class="flex flex-col gap-1.5">
+            <!-- Rendered by JS -->
+          </div>
+        </section>
+
+        <!-- Section 3: 이 기기 데이터 초기화 -->
+        <section class="flex flex-col gap-3 pt-4 border-t-[1.5px] border-light-outline-variant">
+          <div class="flex items-center justify-between">
+            <h2 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">기기 데이터 관리</h2>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">로컬 저장소</span>
+          </div>
+          <button id="device-reset-btn" type="button" class="w-full py-2.5 px-3 rounded border-[1.5px] border-light-error/40 bg-light-error-container/30 text-light-error hover:bg-light-error-container font-label text-label-md flex items-center justify-center gap-1.5 transition-colors">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">delete_forever</span>
+            <span>이 기기 데이터 초기화</span>
+          </button>
+        </section>
+      </div>
+    </div>
+
+    <!-- PAGE 3: MANUAL (바닥페이지 + 별도 URL) -->
+    <div id="view-manual" hidden class="flex-1 flex flex-col min-h-0 bg-light-surface-container-lowest lg:my-6 lg:border-[1.5px] lg:border-light-outline-variant lg:rounded lg:max-w-[760px] lg:w-full lg:mx-auto">
+      <header class="bg-light-surface-container-lowest border-b-[1.5px] border-light-outline-variant px-4 py-3 flex items-center justify-between sticky top-0 z-20 lg:rounded-t">
+        <button id="manual-back-btn" type="button" class="flex items-center gap-1 text-light-on-surface hover:text-light-primary transition-colors min-h-[36px]">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_back</span>
+          <span data-design-text-token="label-lg" class="font-label text-label-lg">체크리스트</span>
+        </button>
+        <h1 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">사용 매뉴얼</h1>
+        <div class="w-16" aria-hidden="true"></div>
+      </header>
+
+      <div class="flex-1 px-4 lg:px-6 py-4 lg:py-6 flex flex-col gap-5 overflow-y-auto">
+        <!-- Dedicated Manual URL Banner -->
+        <div class="p-3.5 rounded bg-light-surface-container-low border-[1.5px] border-light-outline-variant flex flex-col gap-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-light-primary">매뉴얼 전용 URL</span>
+            <a id="manual-external-link" href="https://chk.uxpwa.com/#/manual" target="_blank" rel="noopener" class="font-label text-label-sm text-light-primary underline">새 창 열기</a>
+          </div>
+          <code id="manual-url-display" class="font-mono text-mono-md text-light-on-surface-variant break-all">https://chk.uxpwa.com/#/manual</code>
+        </div>
+
+        <ol class="flex flex-col gap-3">
+          <li class="p-3.5 rounded bg-light-surface-container-lowest border-[1.5px] border-light-outline-variant flex flex-col gap-1">
+            <span data-design-text-token="label-lg" class="font-label text-label-lg text-light-primary">1. 카테고리 선택 및 항목 추가</span>
+            <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface">상단 가로 스크롤 카테고리에서 원하는 항목 묶음을 고르고, 항목 선택 옆 <strong>+ 추가</strong> 버튼으로 <strong>이번만</strong>(챙길 목록에만) 또는 <strong>영구저장</strong>(카테고리에 저장)을 선택해 추가합니다.</span>
+          </li>
+          <li class="p-3.5 rounded bg-light-surface-container-lowest border-[1.5px] border-light-outline-variant flex flex-col gap-1">
+            <span data-design-text-token="label-lg" class="font-label text-label-lg text-light-primary">2. 챙길 목록 담기 · 체크 · 삭제</span>
+            <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface">왼쪽 항목을 누르면 오른쪽 챙길 목록으로 이동합니다. 항목 글자를 누르면 완료(취소선) 처리되고, 우측 <strong>×</strong>를 누르면 즉시 삭제되며 <strong>초기화</strong>로 목록을 한 번에 비울 수 있습니다.</span>
+          </li>
+          <li class="p-3.5 rounded bg-light-surface-container-lowest border-[1.5px] border-light-outline-variant flex flex-col gap-1">
+            <span data-design-text-token="label-lg" class="font-label text-label-lg text-light-primary">3. 달력에 날짜별 저장</span>
+            <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface">챙길 목록 우측 <strong>저장</strong>을 누르면 팝업 안의 달력에서 원하는 날짜를 고르고 제목을 입력해 히스토리로 남길 수 있습니다.</span>
+          </li>
+          <li class="p-3.5 rounded bg-light-surface-container-lowest border-[1.5px] border-light-outline-variant flex flex-col gap-1">
+            <span data-design-text-token="label-lg" class="font-label text-label-lg text-light-primary">4. 달력 보기 · 체크 · 수정</span>
+            <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface">하단 <strong>달력</strong>에서 저장된 날짜를 누르면 해당 날의 체크리스트 목록이 나옵니다. 상세 화면에서도 바로 체크할 수 있고, <strong>수정</strong> 버튼을 누르면 홈과 같은 화면에서 항목을 추가·삭제해 다시 저장할 수 있습니다.</span>
+          </li>
+          <li class="p-3.5 rounded bg-light-surface-container-lowest border-[1.5px] border-light-outline-variant flex flex-col gap-1">
+            <span data-design-text-token="label-lg" class="font-label text-label-lg text-light-primary">5. 설정 및 지메일 동기화</span>
+            <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface">하단 <strong>설정</strong>에서 카테고리·항목을 관리하고, 지메일 아이디만 입력해 로그인하면 로그인 전 데이터와 계정 데이터가 안전하게 병합·저장됩니다.</span>
+          </li>
+        </ol>
+
+        <!-- PWA 설치 안내 (전역 지침 8) -->
+        <section class="p-3.5 rounded bg-light-surface-container-low border-[1.5px] border-light-outline-variant flex flex-col gap-2.5">
+          <h2 class="font-title text-title-md text-light-on-surface">홈 화면에 앱으로 추가</h2>
+          <p class="font-body text-body-md text-light-on-surface-variant">앱처럼 전체 화면으로 빠르게 실행하고 오프라인에서도 체크리스트를 확인하세요.</p>
+          <button id="pwa-install-btn" hidden type="button" class="w-full py-2.5 px-3 rounded bg-light-primary text-light-on-primary font-label text-label-md flex items-center justify-center gap-1.5 hover:bg-light-primary-container transition-colors">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">install_mobile</span>
+            <span>지금 앱 설치하기</span>
+          </button>
+          <ul class="flex flex-col gap-1.5 font-body text-body-md text-light-on-surface-variant">
+            <li>• <strong>iOS Safari:</strong> 하단 공유(□↑) 버튼 → <strong>홈 화면에 추가</strong></li>
+            <li>• <strong>Android Chrome:</strong> 우측 상단 메뉴(⋮) → <strong>앱 설치</strong> 또는 <strong>홈 화면에 추가</strong></li>
+            <li>• <strong>삼성 인터넷:</strong> 하단 메뉴(≡) → <strong>현재 페이지 추가</strong> → <strong>홈 화면</strong></li>
+          </ul>
+        </section>
+
+        <!-- 개발자 응원하기 (전역 지침 8) -->
+        <section class="p-3.5 rounded bg-light-surface-container-lowest border-[1.5px] border-light-outline-variant flex flex-col gap-2.5">
+          <h2 class="font-title text-title-md text-light-on-surface">개발자 응원하기</h2>
+          <div class="flex flex-col gap-2">
+            <a href="https://fairy.hada.io/@uxpwa" target="_blank" rel="noopener noreferrer" class="px-3 py-2.5 rounded border-[1.5px] border-light-outline-variant bg-light-surface-container-low hover:border-light-primary flex items-center justify-between gap-2 transition-colors">
+              <div class="flex flex-col">
+                <span class="font-label text-label-lg text-light-on-surface">후원 사이트 바로가기</span>
+                <span class="font-body text-body-md text-light-on-surface-variant">후원이 응원이 되는 순간.</span>
+              </div>
+              <span class="material-symbols-outlined text-[18px] text-light-primary shrink-0" aria-hidden="true">open_in_new</span>
+            </a>
+            <a href="https://smartstore.naver.com/boo02" target="_blank" rel="noopener noreferrer" class="px-3 py-2.5 rounded border-[1.5px] border-light-outline-variant bg-light-surface-container-low hover:border-light-primary flex items-center justify-between gap-2 transition-colors">
+              <div class="flex flex-col">
+                <span class="font-label text-label-lg text-light-on-surface">네이버 스마트스토어</span>
+                <span class="font-body text-body-md text-light-on-surface-variant">소비가 응원이 되는 순간.</span>
+              </div>
+              <span class="material-symbols-outlined text-[18px] text-light-primary shrink-0" aria-hidden="true">open_in_new</span>
+            </a>
+            <button id="share-app-btn" type="button" class="w-full py-2.5 px-3 rounded border-[1.5px] border-light-primary bg-light-surface-container-lowest text-light-primary hover:bg-light-surface-variant font-label text-label-md flex items-center justify-center gap-1.5 transition-colors">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">share</span>
+              <span>지인에게 앱 추천하기</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- 앱 정보 · 약관 (전역 지침 8) -->
+        <section class="p-3.5 rounded bg-light-surface-container-low border-[1.5px] border-light-outline-variant flex flex-col gap-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-title text-title-md text-light-on-surface">앱 정보 · 약관</span>
+            <span id="app-build-label" class="font-mono text-mono-md text-light-primary tabular-nums">빌드 1</span>
+          </div>
+          <button id="manual-check-update-btn" type="button" class="w-full py-2 px-3 rounded border-[1.5px] border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:border-light-primary font-label text-label-md flex items-center justify-center gap-1.5 transition-colors">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">refresh</span>
+            <span>수동 업데이트 확인</span>
+          </button>
+          <div class="flex items-center justify-center gap-4 pt-1 font-label text-label-sm text-light-on-surface-variant">
+            <a href="./privacy.html" class="underline hover:text-light-primary">개인정보처리방침</a>
+            <span aria-hidden="true">·</span>
+            <a href="./terms.html" class="underline hover:text-light-primary">이용약관</a>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <!-- PAGE 4: CALENDAR (바닥페이지) -->
+    <div id="view-calendar" hidden class="flex-1 flex flex-col min-h-0 bg-light-surface-container-lowest lg:my-6 lg:border-[1.5px] lg:border-light-outline-variant lg:rounded lg:max-w-[760px] lg:w-full lg:mx-auto">
+      <header class="bg-light-surface-container-lowest border-b-[1.5px] border-light-outline-variant px-4 py-3 flex items-center justify-between sticky top-0 z-20 lg:rounded-t">
+        <button id="calendar-back-btn" type="button" class="flex items-center gap-1 text-light-on-surface hover:text-light-primary transition-colors min-h-[36px]">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_back</span>
+          <span data-design-text-token="label-lg" class="font-label text-label-lg">체크리스트</span>
+        </button>
+        <h1 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">달력</h1>
+        <div class="w-16" aria-hidden="true"></div>
+      </header>
+
+      <div class="flex-1 px-4 lg:px-6 py-4 lg:py-6 flex flex-col gap-4 overflow-y-auto">
+        <div class="flex items-center justify-between">
+          <button id="cal-prev-btn" type="button" aria-label="이전 달" class="w-8 h-8 rounded border-[1.5px] border-light-outline-variant flex items-center justify-center text-light-on-surface hover:border-light-primary">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">chevron_left</span>
+          </button>
+          <span id="cal-month-label" data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface tabular-nums">2026년 12월</span>
+          <button id="cal-next-btn" type="button" aria-label="다음 달" class="w-8 h-8 rounded border-[1.5px] border-light-outline-variant flex items-center justify-center text-light-on-surface hover:border-light-primary">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">chevron_right</span>
+          </button>
+        </div>
+
+        <div class="grid grid-cols-7 gap-1 text-center">
+          <span class="font-label text-label-sm text-light-error py-1">일</span>
+          <span class="font-label text-label-sm text-light-on-surface-variant py-1">월</span>
+          <span class="font-label text-label-sm text-light-on-surface-variant py-1">화</span>
+          <span class="font-label text-label-sm text-light-on-surface-variant py-1">수</span>
+          <span class="font-label text-label-sm text-light-on-surface-variant py-1">목</span>
+          <span class="font-label text-label-sm text-light-on-surface-variant py-1">금</span>
+          <span class="font-label text-label-sm text-light-primary py-1">토</span>
+        </div>
+
+        <div id="cal-grid" class="grid grid-cols-7 gap-1">
+          <!-- Rendered by JS -->
+        </div>
+
+        <div class="p-3.5 rounded bg-light-surface-container-low border-[1.5px] border-light-outline-variant flex flex-col gap-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <span id="cal-selected-label" data-design-text-token="label-md" class="font-label text-label-md text-light-primary">선택한 날짜</span>
+            <span id="cal-selected-count" data-design-text-token="label-sm" class="font-mono text-label-sm text-light-on-surface-variant tabular-nums">0건</span>
+          </div>
+          <div id="cal-history-list" class="flex flex-col gap-1.5">
+            <!-- Rendered by JS -->
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PAGE 5: HISTORY DETAIL (저장된 목록 뷰페이지) -->
+    <div id="view-history-detail" hidden class="flex-1 flex flex-col min-h-0 bg-light-surface-container-lowest lg:my-6 lg:border-[1.5px] lg:border-light-outline-variant lg:rounded lg:max-w-[760px] lg:w-full lg:mx-auto">
+      <header class="bg-light-surface-container-lowest border-b-[1.5px] border-light-outline-variant px-4 py-3 flex items-center justify-between sticky top-0 z-20 lg:rounded-t">
+        <button id="history-back-btn" type="button" class="flex items-center gap-1 text-light-on-surface hover:text-light-primary transition-colors min-h-[36px]">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_back</span>
+          <span data-design-text-token="label-lg" class="font-label text-label-lg">달력</span>
+        </button>
+        <h1 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">저장된 목록</h1>
+        <div class="flex items-center gap-1 shrink-0">
+          <button id="history-edit-btn" type="button" class="px-2.5 py-1 rounded border-[1.5px] border-light-primary bg-light-surface-container-low text-light-primary font-label text-label-sm hover:bg-light-surface-variant transition-colors">수정</button>
+          <button id="history-delete-btn" type="button" aria-label="기록 삭제" class="w-8 h-8 rounded flex items-center justify-center text-light-on-surface-variant hover:text-light-error transition-colors">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">delete</span>
+          </button>
+        </div>
+      </header>
+
+      <div class="flex-1 px-4 lg:px-6 py-4 lg:py-6 flex flex-col gap-4 overflow-y-auto">
+        <div class="p-3.5 rounded bg-light-surface-container-low border-[1.5px] border-light-outline-variant flex flex-col gap-1">
+          <h2 id="history-detail-title" data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface">제목</h2>
+          <span id="history-detail-meta" data-design-text-token="label-sm" class="font-mono text-label-sm text-light-on-surface-variant tabular-nums"></span>
+        </div>
+
+        <div class="flex flex-col gap-2">
+          <div class="flex items-center justify-between px-1">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-light-primary">그날 챙겼던 항목</span>
+            <span id="history-detail-count" data-design-text-token="label-sm" class="font-mono text-label-sm text-light-on-surface-variant tabular-nums">0개</span>
+          </div>
+          <div id="history-detail-items" class="flex flex-col gap-1.5">
+            <!-- Rendered by JS -->
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Action Bar (모바일 4버튼 고정 내비게이션) -->
+    <footer class="lg:hidden bg-light-surface-container-lowest border-t-[1.5px] border-light-outline-variant px-2 py-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] sticky bottom-0 z-20">
+      <nav aria-label="하단 기능 메뉴" class="grid grid-cols-4 gap-1.5">
+        <button id="mobile-manual-btn" type="button" class="flex flex-col items-center justify-center gap-0.5 py-2 px-0.5 rounded border-[1.5px] border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:border-light-primary transition-colors">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">menu_book</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm">매뉴얼</span>
+        </button>
+
+        <button id="mobile-settings-btn" type="button" class="flex flex-col items-center justify-center gap-0.5 py-2 px-0.5 rounded border-[1.5px] border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:border-light-primary transition-colors">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">settings</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm">설정</span>
+        </button>
+
+        <button id="mobile-calendar-btn" type="button" class="flex flex-col items-center justify-center gap-0.5 py-2 px-0.5 rounded border-[1.5px] border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:border-light-primary transition-colors">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">calendar_month</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm">달력</span>
+        </button>
+
+        <button id="mobile-home-btn" type="button" class="flex flex-col items-center justify-center gap-0.5 py-2 px-0.5 rounded border-[1.5px] border-light-primary bg-light-surface-container-low text-light-primary transition-colors">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">home</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm">홈</span>
+        </button>
+      </nav>
+    </footer>
+  </div>
+
+  <!-- Quick Modal: 항목 추가 -->
+  <div id="item-modal" hidden class="modal-backdrop app-dialog-layer fixed inset-0 bg-light-on-surface/40 flex items-center justify-center p-4">
+    <div role="dialog" aria-modal="true" aria-labelledby="item-modal-title" class="w-full max-w-sm bg-light-surface-container-lowest border-[1.5px] border-light-outline rounded p-5 flex flex-col gap-4">
+      <header class="flex items-center justify-between">
+        <h2 id="item-modal-title" data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface">항목 추가</h2>
+        <button id="close-item-modal" type="button" aria-label="닫기" class="w-8 h-8 rounded flex items-center justify-center text-light-on-surface-variant hover:bg-light-surface-container">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
+        </button>
+      </header>
+      <form id="item-form" class="flex flex-col gap-3.5">
+        <label class="flex flex-col gap-1">
+          <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">항목 이름</span>
+          <input id="item-name-input" type="text" required placeholder="예: 여분 마스크, 손소독제" class="w-full px-3 py-2 rounded border-[1.5px] border-light-outline-variant font-body text-body-md focus:border-light-primary focus:ring-0">
+        </label>
+
+        <div class="flex flex-col gap-1.5">
+          <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">저장 방식</span>
+          <div class="grid grid-cols-2 gap-2">
+            <label class="cursor-pointer">
+              <input type="radio" name="item-add-scope" value="once" checked class="peer sr-only">
+              <div class="p-2.5 rounded border-[1.5px] border-light-outline-variant bg-light-surface-container-low peer-checked:border-light-primary peer-checked:bg-light-surface-variant flex flex-col gap-0.5 transition-colors">
+                <span data-design-text-token="label-lg" class="font-label text-label-lg text-light-on-surface">이번만</span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">챙길 목록에만 추가</span>
+              </div>
+            </label>
+            <label class="cursor-pointer">
+              <input type="radio" name="item-add-scope" value="permanent" class="peer sr-only">
+              <div class="p-2.5 rounded border-[1.5px] border-light-outline-variant bg-light-surface-container-low peer-checked:border-light-primary peer-checked:bg-light-surface-variant flex flex-col gap-0.5 transition-colors">
+                <span data-design-text-token="label-lg" class="font-label text-label-lg text-light-on-surface">영구저장</span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">카테고리에 저장</span>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <button type="submit" class="w-full py-2.5 rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container transition-colors">저장</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Save History Modal: 챙길 목록 달력에 저장 -->
+  <div id="save-history-modal" hidden class="modal-backdrop app-dialog-layer fixed inset-0 bg-light-on-surface/40 flex items-center justify-center p-3">
+    <div role="dialog" aria-modal="true" aria-labelledby="save-history-title" class="w-full max-w-sm bg-light-surface-container-lowest border-[1.5px] border-light-outline rounded p-4 flex flex-col gap-3">
+      <header class="flex items-center justify-between">
+        <h2 id="save-history-title" data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface">챙길 목록 저장</h2>
+        <button id="close-save-history-modal" type="button" aria-label="닫기" class="w-8 h-8 rounded flex items-center justify-center text-light-on-surface-variant hover:bg-light-surface-container">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
+        </button>
+      </header>
+      <p id="save-history-meta" data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant"></p>
+      <form id="save-history-form" class="flex flex-col gap-3">
+        <!-- Inline Calendar inside Modal -->
+        <div class="p-2.5 rounded border-[1.5px] border-light-outline-variant bg-light-surface-container-low flex flex-col gap-2">
+          <div class="flex items-center justify-between">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">저장 날짜</span>
+            <span id="save-cal-selected-badge" data-design-text-token="label-sm" class="font-mono text-label-sm text-light-primary tabular-nums"></span>
+          </div>
+          <div class="flex items-center justify-between">
+            <button id="save-cal-prev-btn" type="button" aria-label="이전 달" class="w-7 h-7 rounded border border-light-outline-variant bg-light-surface-container-lowest flex items-center justify-center text-light-on-surface hover:border-light-primary">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">chevron_left</span>
+            </button>
+            <span id="save-cal-month-label" data-design-text-token="label-lg" class="font-title text-label-lg text-light-on-surface tabular-nums">2026년 12월</span>
+            <button id="save-cal-next-btn" type="button" aria-label="다음 달" class="w-7 h-7 rounded border border-light-outline-variant bg-light-surface-container-lowest flex items-center justify-center text-light-on-surface hover:border-light-primary">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">chevron_right</span>
+            </button>
+          </div>
+          <div class="grid grid-cols-7 gap-1 text-center">
+            <span class="font-label text-label-sm text-light-error">일</span>
+            <span class="font-label text-label-sm text-light-on-surface-variant">월</span>
+            <span class="font-label text-label-sm text-light-on-surface-variant">화</span>
+            <span class="font-label text-label-sm text-light-on-surface-variant">수</span>
+            <span class="font-label text-label-sm text-light-on-surface-variant">목</span>
+            <span class="font-label text-label-sm text-light-on-surface-variant">금</span>
+            <span class="font-label text-label-sm text-light-primary">토</span>
+          </div>
+          <div id="save-cal-grid" class="grid grid-cols-7 gap-1">
+            <!-- Rendered by JS -->
+          </div>
+        </div>
+
+        <label class="flex flex-col gap-1">
+          <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">목록 제목</span>
+          <input id="save-history-title-input" type="text" required placeholder="예: 오전 마트 장보기, 카페 외출" class="w-full px-3 py-2 rounded border-[1.5px] border-light-outline-variant font-body text-body-md focus:border-light-primary focus:ring-0">
+        </label>
+        <p id="save-history-empty-msg" hidden data-design-text-token="label-sm" class="font-label text-label-sm text-light-error">챙길 목록에 항목을 먼저 담아주세요.</p>
+        <button id="save-history-submit-btn" type="submit" class="w-full py-2.5 rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container transition-colors">달력에 저장</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Confirm Modal: 삭제/초기화 최종 확인 -->
+  <div id="confirm-modal" hidden class="modal-backdrop app-dialog-layer fixed inset-0 bg-light-on-surface/40 flex items-center justify-center p-4">
+    <div role="alertdialog" aria-modal="true" aria-labelledby="confirm-modal-title" aria-describedby="confirm-modal-message" class="w-full max-w-xs bg-light-surface-container-lowest border-[1.5px] border-light-outline rounded p-5 flex flex-col gap-4">
+      <div class="flex items-start gap-2.5">
+        <span class="material-symbols-outlined text-[22px] text-light-error shrink-0 mt-0.5" aria-hidden="true">warning</span>
+        <div class="flex flex-col gap-1">
+          <h2 id="confirm-modal-title" data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">정말 삭제할까요?</h2>
+          <p id="confirm-modal-message" data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant text-pretty"></p>
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <button id="confirm-cancel-btn" type="button" class="py-2.5 rounded border-[1.5px] border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-label text-label-lg hover:border-light-primary transition-colors">취소</button>
+        <button id="confirm-ok-btn" type="button" class="py-2.5 rounded bg-light-error text-light-on-error font-label text-label-lg hover:opacity-90 transition-opacity">삭제</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Update Complete Dialog -->
+  <div id="update-complete-modal" hidden class="modal-backdrop app-dialog-layer fixed inset-0 bg-light-on-surface/40 flex items-center justify-center p-4">
+    <div role="dialog" aria-modal="true" aria-labelledby="update-complete-title" class="w-full max-w-xs bg-light-surface-container-lowest border-[1.5px] border-light-outline rounded p-5 flex flex-col gap-4">
+      <div class="flex items-start gap-2.5">
+        <span class="material-symbols-outlined text-[22px] text-light-primary shrink-0 mt-0.5" aria-hidden="true">check_circle</span>
+        <div class="flex flex-col gap-1">
+          <h2 id="update-complete-title" class="font-title text-title-md text-light-on-surface">업데이트 완료</h2>
+          <p id="update-complete-message" class="font-body text-body-md text-light-on-surface-variant">최신 버전으로 업데이트되었습니다.</p>
+        </div>
+      </div>
+      <button id="update-complete-ok-btn" type="button" class="w-full py-2.5 rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container transition-colors">확인</button>
+    </div>
+  </div>
+
+  <!-- Loading Modal (above app-dialog, below toast) -->
+  <div id="loading-modal" hidden class="loading-modal-layer fixed inset-0 bg-light-on-surface/30 flex items-center justify-center p-4">
+    <div class="px-5 py-3.5 rounded bg-light-surface-container-lowest border-[1.5px] border-light-outline flex items-center gap-3">
+      <span class="material-symbols-outlined text-[20px] text-light-primary animate-spin" aria-hidden="true">progress_activity</span>
+      <span id="loading-modal-text" class="font-label text-label-md text-light-on-surface">처리 중...</span>
+    </div>
+  </div>
+
+  <!-- Toast Banner (top z-index) -->
+  <div id="mobile-toast" hidden role="status" class="toast toast-layer fixed bottom-20 lg:bottom-6 left-1/2 -translate-x-1/2 px-4 py-2 rounded bg-light-primary text-light-on-primary font-label text-label-md whitespace-nowrap">
+    저장되었습니다.
+  </div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>

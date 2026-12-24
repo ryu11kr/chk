@@ -1,0 +1,490 @@
+/**
+ * 체크첩 (chk.uxpwa.com) — 메인 엔트리 및 화면 오케스트레이터
+ */
+
+import { state, loadState, saveState } from './storage.js';
+import { createCalendarController } from './calendar.js';
+import { createSettingsController } from './settings.js';
+import { initAppUpdater } from './app-updater.js';
+import { initPwaGuide } from './pwa-guide.js';
+
+(function () {
+  // iOS Safari 등 SPA 스크롤 복원 수동 제어 (전역 지침 6)
+  if ('scrollRestoration' in history) {
+    history.scrollRestoration = 'manual';
+  }
+
+  // iOS 10+ Safari 핀치 줌 차단 (전역 지침 6)
+  ['gesturestart', 'gesturechange', 'gestureend'].forEach((evt) => {
+    document.addEventListener(evt, (e) => e.preventDefault(), { passive: false });
+  });
+  document.addEventListener(
+    'touchmove',
+    (e) => {
+      if (e.touches && e.touches.length > 1) {
+        e.preventDefault();
+      }
+    },
+    { passive: false }
+  );
+
+  loadState();
+
+  const mobileTabsEl = document.getElementById('mobile-category-tabs');
+  const desktopTabsEl = document.getElementById('desktop-category-tabs');
+  const catalogEl = document.getElementById('mobile-catalog-list');
+  const rightEl = document.getElementById('mobile-right-list');
+  const emptyEl = document.getElementById('mobile-empty-state');
+
+  const viewHome = document.getElementById('view-home');
+  const viewSettings = document.getElementById('view-settings');
+  const viewManual = document.getElementById('view-manual');
+  const viewCalendar = document.getElementById('view-calendar');
+  const viewHistoryDetail = document.getElementById('view-history-detail');
+
+  const navSettingsBtn = document.getElementById('mobile-settings-btn');
+  const navManualBtn = document.getElementById('mobile-manual-btn');
+  const navCalendarBtn = document.getElementById('mobile-calendar-btn');
+  const navHomeBtn = document.getElementById('mobile-home-btn');
+
+  const confirmModal = document.getElementById('confirm-modal');
+  const confirmTitleEl = document.getElementById('confirm-modal-title');
+  const confirmMsgEl = document.getElementById('confirm-modal-message');
+  const confirmOkBtn = document.getElementById('confirm-ok-btn');
+  const confirmCancelBtn = document.getElementById('confirm-cancel-btn');
+  const mobileToast = document.getElementById('mobile-toast');
+
+  let pendingConfirmAction = null;
+  let toastTimer = null;
+  let currentPage = 'home';
+  let savedHomeScrollY = 0;
+
+  function syncModalScrollLock() {
+    const openModals = document.querySelectorAll('.modal-backdrop:not([hidden])');
+    const isLocked = openModals.length > 0;
+    document.documentElement.classList.toggle('modal-open', isLocked);
+    document.body.classList.toggle('modal-open', isLocked);
+  }
+
+  function setModalVisible(modalEl, visible) {
+    if (!modalEl) return;
+    modalEl.hidden = !visible;
+    syncModalScrollLock();
+  }
+
+  function showToast(msg) {
+    if (!mobileToast) return;
+    mobileToast.textContent = msg;
+    mobileToast.hidden = false;
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      mobileToast.hidden = true;
+    }, 2200);
+  }
+
+  function openConfirm({ title, message, okLabel, onConfirm }) {
+    if (!confirmModal) return;
+    if (confirmTitleEl) confirmTitleEl.textContent = title || '정말 삭제할까요?';
+    if (confirmMsgEl) confirmMsgEl.textContent = message || '';
+    if (confirmOkBtn) confirmOkBtn.textContent = okLabel || '삭제';
+    pendingConfirmAction = onConfirm;
+    setModalVisible(confirmModal, true);
+  }
+
+  if (confirmCancelBtn) {
+    confirmCancelBtn.addEventListener('click', () => {
+      pendingConfirmAction = null;
+      setModalVisible(confirmModal, false);
+    });
+  }
+  if (confirmOkBtn) {
+    confirmOkBtn.addEventListener('click', () => {
+      const action = pendingConfirmAction;
+      pendingConfirmAction = null;
+      setModalVisible(confirmModal, false);
+      if (typeof action === 'function') action();
+    });
+  }
+
+  function isAdded(id) {
+    return state.rightItems.some((item) => item.id === id);
+  }
+
+  function renderTabsContainer(container) {
+    if (!container) return;
+    container.innerHTML = '';
+    state.categories.forEach((cat) => {
+      const active = cat.id === state.activeCategoryId;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.setAttribute('role', 'tab');
+      btn.setAttribute('aria-selected', active ? 'true' : 'false');
+      btn.className = active
+        ? 'px-3 py-1 lg:px-3.5 lg:py-1.5 rounded-full bg-light-primary text-light-on-primary border-[1.5px] border-light-primary font-label text-label-md shrink-0 transition-colors'
+        : 'px-3 py-1 lg:px-3.5 lg:py-1.5 rounded-full bg-light-surface-container-lowest text-light-on-surface-variant border-[1.5px] border-light-outline-variant hover:border-light-primary font-label text-label-md shrink-0 transition-colors';
+      btn.textContent = cat.name;
+      btn.addEventListener('click', () => {
+        state.activeCategoryId = cat.id;
+        saveState();
+        renderTabs();
+        renderCatalog();
+      });
+      container.appendChild(btn);
+    });
+  }
+
+  function renderTabs() {
+    renderTabsContainer(mobileTabsEl);
+    renderTabsContainer(desktopTabsEl);
+  }
+
+  function renderCatalog() {
+    const cat = state.categories.find((c) => c.id === state.activeCategoryId);
+    const countEl = document.getElementById('mobile-catalog-count');
+    if (!cat || !catalogEl) return;
+    if (countEl) countEl.textContent = String(cat.items.length);
+    catalogEl.innerHTML = '';
+
+    cat.items.forEach((item) => {
+      const added = isAdded(item.id);
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.disabled = added;
+      btn.className = added
+        ? 'w-full text-left px-2.5 py-2 lg:px-3.5 lg:py-3 rounded border-[1.5px] border-light-outline-variant bg-light-surface-container text-light-on-surface-variant opacity-55 flex items-center justify-between gap-1 cursor-default'
+        : 'w-full text-left px-2.5 py-2 lg:px-3.5 lg:py-3 rounded border-[1.5px] border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:border-light-primary flex items-center justify-between gap-1 cursor-pointer transition-colors';
+
+      const span = document.createElement('span');
+      span.setAttribute('data-design-text-token', 'body-md');
+      span.className = 'font-body text-body-md leading-snug';
+      span.textContent = item.text;
+      btn.appendChild(span);
+
+      if (added) {
+        const check = document.createElement('span');
+        check.className = 'material-symbols-outlined text-[15px] text-light-primary shrink-0';
+        check.setAttribute('aria-hidden', 'true');
+        check.textContent = 'check';
+        btn.appendChild(check);
+      } else {
+        btn.addEventListener('click', () => flyToRight(btn, item));
+      }
+
+      catalogEl.appendChild(btn);
+    });
+  }
+
+  function flyToRight(sourceEl, item) {
+    if (!rightEl || !emptyEl) return;
+    const srcRect = sourceEl.getBoundingClientRect();
+    const lastRow = rightEl.lastElementChild;
+    const targetContainer = rightEl.hidden ? emptyEl : rightEl;
+    const containerRect = targetContainer.getBoundingClientRect();
+    const destX = containerRect.left;
+    const destY = !rightEl.hidden && lastRow ? lastRow.getBoundingClientRect().bottom + 6 : containerRect.top;
+
+    const ghost = document.createElement('div');
+    ghost.className =
+      'fixed z-50 pointer-events-none px-2.5 py-2 rounded border-[1.5px] border-light-primary bg-light-surface-container-lowest font-body text-body-md text-light-on-surface';
+    ghost.style.left = `${srcRect.left}px`;
+    ghost.style.top = `${srcRect.top}px`;
+    ghost.style.width = `${srcRect.width}px`;
+    ghost.style.transition = 'transform 300ms cubic-bezier(0.2, 0.8, 0.2, 1), opacity 300ms ease-out';
+    ghost.textContent = item.text;
+    document.body.appendChild(ghost);
+
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        ghost.style.transform = `translate(${destX - srcRect.left}px, ${destY - srcRect.top}px)`;
+        ghost.style.opacity = '0.85';
+      });
+    });
+
+    setTimeout(() => {
+      ghost.remove();
+      if (!isAdded(item.id)) {
+        state.rightItems.push({ id: item.id, text: item.text, checked: false });
+        saveState();
+        renderCatalog();
+        renderRight(item.id);
+      }
+    }, 290);
+  }
+
+  function renderRight(newId) {
+    const total = state.rightItems.length;
+    const done = state.rightItems.filter((i) => i.checked).length;
+    const pct = total === 0 ? 0 : Math.round((done / total) * 100);
+
+    const pctEl = document.getElementById('mobile-percent');
+    const ratioEl = document.getElementById('mobile-ratio');
+    const barEl = document.getElementById('mobile-progress-bar');
+    if (pctEl) pctEl.textContent = `${pct}%`;
+    if (ratioEl) ratioEl.textContent = `${done}/${total}`;
+    if (barEl) barEl.style.width = `${pct}%`;
+
+    if (!rightEl || !emptyEl) return;
+
+    if (total === 0) {
+      rightEl.hidden = true;
+      emptyEl.hidden = false;
+      rightEl.innerHTML = '';
+      return;
+    }
+
+    rightEl.hidden = false;
+    emptyEl.hidden = true;
+    rightEl.innerHTML = '';
+
+    state.rightItems.forEach((entry) => {
+      const row = document.createElement('div');
+      const rowBase = entry.checked
+        ? 'px-2 py-2 lg:px-3.5 lg:py-3 rounded border-[1.5px] border-light-primary bg-light-surface-variant flex items-center justify-between gap-1 transition-colors'
+        : 'px-2 py-2 lg:px-3.5 lg:py-3 rounded border-[1.5px] border-light-outline-variant bg-light-surface-container-lowest hover:border-light-primary flex items-center justify-between gap-1 transition-colors';
+      row.className = rowBase + (entry.id === newId ? ' animate-row-enter' : '');
+
+      const toggleBtn = document.createElement('button');
+      toggleBtn.type = 'button';
+      toggleBtn.setAttribute('aria-pressed', entry.checked ? 'true' : 'false');
+      toggleBtn.className = 'flex-1 text-left cursor-pointer min-w-0';
+      toggleBtn.addEventListener('click', () => {
+        entry.checked = !entry.checked;
+        saveState();
+        renderRight(null);
+      });
+
+      const textSpan = document.createElement('span');
+      textSpan.setAttribute('data-design-text-token', 'body-md');
+      textSpan.className = entry.checked
+        ? 'font-body text-body-md text-light-primary font-medium line-through leading-snug break-keep'
+        : 'font-body text-body-md text-light-on-surface leading-snug break-keep';
+      textSpan.textContent = entry.text;
+
+      toggleBtn.appendChild(textSpan);
+
+      const del = document.createElement('button');
+      del.type = 'button';
+      del.setAttribute('aria-label', `${entry.text} 빼기`);
+      del.className =
+        'w-6 h-6 rounded flex items-center justify-center text-light-on-surface-variant hover:text-light-error shrink-0';
+      del.innerHTML = '<span class="material-symbols-outlined text-[15px]" aria-hidden="true">close</span>';
+      del.addEventListener('click', () => {
+        state.rightItems = state.rightItems.filter((i) => i.id !== entry.id);
+        saveState();
+        renderCatalog();
+        renderRight(null);
+      });
+
+      row.appendChild(toggleBtn);
+      row.appendChild(del);
+      rightEl.appendChild(row);
+    });
+  }
+
+  function renderHome() {
+    renderTabs();
+    renderCatalog();
+    renderRight(null);
+  }
+
+  function updateNavHighlight(page) {
+    const inactiveClass =
+      'flex flex-col items-center justify-center gap-0.5 py-2 px-0.5 rounded border-[1.5px] border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:border-light-primary transition-colors';
+    const activeClass =
+      'flex flex-col items-center justify-center gap-0.5 py-2 px-0.5 rounded border-[1.5px] border-light-primary bg-light-surface-container-low text-light-primary transition-colors';
+    if (navSettingsBtn) navSettingsBtn.className = page === 'settings' ? activeClass : inactiveClass;
+    if (navManualBtn) navManualBtn.className = page === 'manual' ? activeClass : inactiveClass;
+    if (navCalendarBtn) {
+      navCalendarBtn.className = page === 'calendar' || page === 'history' ? activeClass : inactiveClass;
+    }
+    if (navHomeBtn) navHomeBtn.className = page === 'home' ? activeClass : inactiveClass;
+  }
+
+  let calendarCtrl = null;
+  let settingsCtrl = null;
+
+  function showPage(page, syncHash) {
+    if (currentPage === 'home' && page !== 'home') {
+      savedHomeScrollY = window.scrollY;
+    }
+    currentPage = page;
+
+    if (viewHome) viewHome.hidden = page !== 'home';
+    if (viewSettings) viewSettings.hidden = page !== 'settings';
+    if (viewManual) viewManual.hidden = page !== 'manual';
+    if (viewCalendar) viewCalendar.hidden = page !== 'calendar';
+    if (viewHistoryDetail) viewHistoryDetail.hidden = page !== 'history';
+    updateNavHighlight(page);
+
+    if (page === 'settings' && settingsCtrl) {
+      state.settingsCategoryId = state.activeCategoryId;
+      settingsCtrl.renderSettingsPage();
+    }
+    if (page === 'calendar' && calendarCtrl) {
+      calendarCtrl.renderCalendar();
+    }
+    if (page === 'manual') {
+      const manualUrl = `${window.location.origin}/#/manual`;
+      const urlDisp = document.getElementById('manual-url-display');
+      const extLink = document.getElementById('manual-external-link');
+      if (urlDisp) urlDisp.textContent = manualUrl;
+      if (extLink) extLink.href = manualUrl;
+    }
+
+    if (page === 'home') {
+      requestAnimationFrame(() => window.scrollTo(0, savedHomeScrollY));
+    } else {
+      window.scrollTo(0, 0);
+    }
+
+    if (syncHash) {
+      if (page === 'manual') {
+        window.location.hash = '#/manual';
+      } else if (page === 'settings') {
+        window.location.hash = '#/settings';
+      } else if (page === 'calendar') {
+        window.location.hash = '#/calendar';
+      } else if (window.location.hash) {
+        history.replaceState(null, '', window.location.pathname + window.location.search);
+      }
+    }
+  }
+
+  calendarCtrl = createCalendarController({
+    showPage,
+    showToast,
+    openConfirm,
+    setModalVisible,
+    renderHome
+  });
+
+  settingsCtrl = createSettingsController({
+    openConfirm,
+    showToast,
+    renderHome,
+    renderCalendar: calendarCtrl.renderCalendar
+  });
+
+  calendarCtrl.bindEvents();
+  settingsCtrl.bindEvents();
+
+  // 초기화 버튼
+  const resetBtn = document.getElementById('mobile-reset-btn');
+  if (resetBtn) {
+    resetBtn.addEventListener('click', () => {
+      if (state.rightItems.length === 0) return;
+      openConfirm({
+        title: '챙길 목록을 비울까요?',
+        message: '오른쪽 챙길 목록에 담긴 항목을 모두 비웁니다.',
+        okLabel: '초기화',
+        onConfirm: () => {
+          state.rightItems = [];
+          saveState();
+          renderCatalog();
+          renderRight(null);
+        }
+      });
+    });
+  }
+
+  // 항목 추가 모달
+  const itemModal = document.getElementById('item-modal');
+  const addItemBtn = document.getElementById('mobile-add-item-btn');
+  const closeItemModalBtn = document.getElementById('close-item-modal');
+  const itemForm = document.getElementById('item-form');
+
+  if (addItemBtn) {
+    addItemBtn.addEventListener('click', () => {
+      if (currentPage !== 'home') showPage('home', true);
+      setModalVisible(itemModal, true);
+      const nameInput = document.getElementById('item-name-input');
+      if (nameInput) nameInput.focus();
+    });
+  }
+  if (closeItemModalBtn) {
+    closeItemModalBtn.addEventListener('click', () => setModalVisible(itemModal, false));
+  }
+  if (itemForm) {
+    itemForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const nameInput = document.getElementById('item-name-input');
+      if (!nameInput) return;
+      const text = nameInput.value.trim();
+      if (!text) return;
+      const scopeEl = document.querySelector('input[name="item-add-scope"]:checked');
+      const scope = scopeEl ? scopeEl.value : 'once';
+
+      if (scope === 'once') {
+        const newId = `once-${Date.now()}`;
+        state.rightItems.push({ id: newId, text, checked: false });
+        saveState();
+        renderRight(newId);
+      } else {
+        const cat = state.categories.find((c) => c.id === state.activeCategoryId);
+        if (cat) {
+          cat.items.push({ id: `c-${Date.now()}`, text });
+          saveState();
+          renderCatalog();
+        }
+      }
+      itemForm.reset();
+      setModalVisible(itemModal, false);
+    });
+  }
+
+  // 내비게이션 연결 (모바일 하단 + 데스크톱 상단 + 뒤로가기)
+  if (navSettingsBtn) {
+    navSettingsBtn.addEventListener('click', () => {
+      showPage(currentPage === 'settings' ? 'home' : 'settings', true);
+    });
+  }
+  if (navManualBtn) {
+    navManualBtn.addEventListener('click', () => {
+      showPage(currentPage === 'manual' ? 'home' : 'manual', true);
+    });
+  }
+  if (navCalendarBtn) {
+    navCalendarBtn.addEventListener('click', () => {
+      showPage(currentPage === 'calendar' ? 'home' : 'calendar', true);
+    });
+  }
+  if (navHomeBtn) {
+    navHomeBtn.addEventListener('click', () => showPage('home', true));
+  }
+
+  document.querySelectorAll('.desktop-nav-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const target = btn.getAttribute('data-nav-target');
+      if (target) showPage(target, true);
+    });
+  });
+
+  ['settings-back-btn', 'manual-back-btn', 'calendar-back-btn'].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) el.addEventListener('click', () => showPage('home', true));
+  });
+
+  window.addEventListener('hashchange', () => {
+    if (window.location.hash === '#/manual') {
+      showPage('manual', false);
+    } else if (window.location.hash === '#/settings') {
+      showPage('settings', false);
+    } else if (window.location.hash === '#/calendar') {
+      showPage('calendar', false);
+    } else {
+      showPage('home', false);
+    }
+  });
+
+  renderHome();
+  if (window.location.hash === '#/manual') {
+    showPage('manual', false);
+  } else if (window.location.hash === '#/settings') {
+    showPage('settings', false);
+  } else if (window.location.hash === '#/calendar') {
+    showPage('calendar', false);
+  }
+
+  initPwaGuide({ showToast });
+  initAppUpdater();
+})();

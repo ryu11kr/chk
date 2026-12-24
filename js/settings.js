@@ -1,0 +1,309 @@
+/**
+ * 체크첩 — 설정 페이지 (Google 로그인·동기화, 카테고리·항목 관리, 기기 데이터 초기화)
+ */
+
+import { state, saveState, syncWithGoogleCloud, resetAllDeviceData } from './storage.js';
+
+export function createSettingsController({
+  openConfirm,
+  showToast,
+  renderHome,
+  renderCalendar
+}) {
+  const settingsCatList = document.getElementById('settings-cat-list');
+  const settingsCatTabs = document.getElementById('settings-cat-tabs');
+  const settingsItemList = document.getElementById('settings-item-list');
+
+  function renderSettingsGoogle() {
+    const badge = document.getElementById('google-sync-badge');
+    const loginBox = document.getElementById('google-login-box');
+    const syncBox = document.getElementById('google-sync-box');
+    const emailEl = document.getElementById('google-account-email');
+    const lastSyncEl = document.getElementById('google-last-sync');
+    const autoSyncEl = document.getElementById('google-auto-sync');
+    const catCountEl = document.getElementById('sync-count-categories');
+    const histCountEl = document.getElementById('sync-count-history');
+    const rightCountEl = document.getElementById('sync-count-right');
+    if (!badge || !loginBox || !syncBox) return;
+
+    if (state.googleAuth.signedIn) {
+      badge.textContent = '동기화됨';
+      badge.className =
+        'px-2 py-0.5 rounded-full border border-light-primary bg-light-surface-variant text-light-primary font-label text-label-sm';
+      loginBox.hidden = true;
+      syncBox.hidden = false;
+      if (emailEl) emailEl.textContent = state.googleAuth.email;
+      if (lastSyncEl) lastSyncEl.textContent = state.googleAuth.lastSync || '방금 동기화됨';
+      if (autoSyncEl) autoSyncEl.checked = !!state.googleAuth.autoSync;
+
+      const totalItems = state.categories.reduce(
+        (sum, c) => sum + (Array.isArray(c.items) ? c.items.length : 0),
+        0
+      );
+      const totalHistory = Object.keys(state.historyByDate).reduce(
+        (sum, k) => sum + (Array.isArray(state.historyByDate[k]) ? state.historyByDate[k].length : 0),
+        0
+      );
+      if (catCountEl) catCountEl.textContent = `${state.categories.length} / ${totalItems}`;
+      if (histCountEl) histCountEl.textContent = `${totalHistory}건`;
+      if (rightCountEl) rightCountEl.textContent = `${state.rightItems.length}개`;
+    } else {
+      badge.textContent = '미연결';
+      badge.className =
+        'px-2 py-0.5 rounded-full border border-light-outline-variant bg-light-surface-container text-light-on-surface-variant font-label text-label-sm';
+      loginBox.hidden = false;
+      syncBox.hidden = true;
+    }
+  }
+
+  function renderSettingsCategories() {
+    if (!settingsCatList) return;
+    settingsCatList.innerHTML = '';
+
+    state.categories.forEach((cat) => {
+      const row = document.createElement('div');
+      row.className =
+        'flex items-center justify-between gap-2 px-3 py-2 rounded border-[1.5px] border-light-outline-variant bg-light-surface-container-low';
+
+      const info = document.createElement('div');
+      info.className = 'flex items-center gap-2 min-w-0';
+
+      const nameSpan = document.createElement('span');
+      nameSpan.className = 'font-body text-body-md text-light-on-surface truncate';
+      nameSpan.textContent = cat.name;
+
+      const countSpan = document.createElement('span');
+      countSpan.className = 'font-mono text-label-sm text-light-on-surface-variant tabular-nums shrink-0';
+      countSpan.textContent = `${cat.items.length}개`;
+
+      info.appendChild(nameSpan);
+      info.appendChild(countSpan);
+
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.setAttribute('aria-label', `${cat.name} 카테고리 삭제`);
+      delBtn.disabled = state.categories.length <= 1;
+      delBtn.className =
+        state.categories.length <= 1
+          ? 'w-7 h-7 rounded flex items-center justify-center text-light-outline opacity-40 cursor-not-allowed shrink-0'
+          : 'w-7 h-7 rounded flex items-center justify-center text-light-on-surface-variant hover:text-light-error hover:bg-light-surface-container transition-colors shrink-0';
+      delBtn.innerHTML = '<span class="material-symbols-outlined text-[16px]" aria-hidden="true">delete</span>';
+      delBtn.addEventListener('click', () => {
+        if (state.categories.length <= 1) return;
+        openConfirm({
+          title: '카테고리를 삭제할까요?',
+          message: `"${cat.name}" 카테고리와 포함된 항목(${cat.items.length}개)이 모두 삭제됩니다.`,
+          okLabel: '삭제',
+          onConfirm: () => {
+            const removedIds = new Set(cat.items.map((i) => i.id));
+            state.categories = state.categories.filter((c) => c.id !== cat.id);
+            state.rightItems = state.rightItems.filter((i) => !removedIds.has(i.id));
+            if (state.activeCategoryId === cat.id) state.activeCategoryId = state.categories[0].id;
+            if (state.settingsCategoryId === cat.id) state.settingsCategoryId = state.categories[0].id;
+            saveState();
+            renderHome();
+            renderSettingsPage();
+          }
+        });
+      });
+
+      row.appendChild(info);
+      row.appendChild(delBtn);
+      settingsCatList.appendChild(row);
+    });
+  }
+
+  function renderSettingsItems() {
+    if (!settingsCatTabs || !settingsItemList) return;
+    if (!state.categories.some((c) => c.id === state.settingsCategoryId)) {
+      state.settingsCategoryId = state.categories[0].id;
+    }
+
+    settingsCatTabs.innerHTML = '';
+    state.categories.forEach((cat) => {
+      const active = cat.id === state.settingsCategoryId;
+      const tab = document.createElement('button');
+      tab.type = 'button';
+      tab.setAttribute('role', 'tab');
+      tab.setAttribute('aria-selected', active ? 'true' : 'false');
+      tab.className = active
+        ? 'px-3 py-1 rounded-full bg-light-primary text-light-on-primary border-[1.5px] border-light-primary font-label text-label-md shrink-0 transition-colors'
+        : 'px-3 py-1 rounded-full bg-light-surface-container-lowest text-light-on-surface-variant border-[1.5px] border-light-outline-variant hover:border-light-primary font-label text-label-md shrink-0 transition-colors';
+      tab.textContent = cat.name;
+      tab.addEventListener('click', () => {
+        state.settingsCategoryId = cat.id;
+        renderSettingsItems();
+      });
+      settingsCatTabs.appendChild(tab);
+    });
+
+    const selectedCat = state.categories.find((c) => c.id === state.settingsCategoryId);
+    settingsItemList.innerHTML = '';
+    if (!selectedCat || selectedCat.items.length === 0) {
+      const empty = document.createElement('p');
+      empty.className = 'font-label text-label-md text-light-on-surface-variant py-2 text-center';
+      empty.textContent = '등록된 항목이 없습니다.';
+      settingsItemList.appendChild(empty);
+      return;
+    }
+
+    selectedCat.items.forEach((item) => {
+      const row = document.createElement('div');
+      row.className =
+        'flex items-center justify-between gap-2 px-3 py-1.5 rounded border-[1.5px] border-light-outline-variant bg-light-surface-container-lowest';
+
+      const textSpan = document.createElement('span');
+      textSpan.className = 'font-body text-body-md text-light-on-surface truncate';
+      textSpan.textContent = item.text;
+
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.setAttribute('aria-label', `${item.text} 항목 삭제`);
+      delBtn.className =
+        'w-7 h-7 rounded flex items-center justify-center text-light-on-surface-variant hover:text-light-error hover:bg-light-surface-container transition-colors shrink-0';
+      delBtn.innerHTML = '<span class="material-symbols-outlined text-[16px]" aria-hidden="true">close</span>';
+      delBtn.addEventListener('click', () => {
+        openConfirm({
+          title: '항목을 삭제할까요?',
+          message: `"${item.text}" 항목을 목록에서 완전히 삭제합니다.`,
+          okLabel: '삭제',
+          onConfirm: () => {
+            selectedCat.items = selectedCat.items.filter((i) => i.id !== item.id);
+            state.rightItems = state.rightItems.filter((i) => i.id !== item.id);
+            saveState();
+            renderHome();
+            renderSettingsPage();
+          }
+        });
+      });
+
+      row.appendChild(textSpan);
+      row.appendChild(delBtn);
+      settingsItemList.appendChild(row);
+    });
+  }
+
+  function renderSettingsPage() {
+    renderSettingsGoogle();
+    renderSettingsCategories();
+    renderSettingsItems();
+  }
+
+  function bindEvents() {
+    const googleForm = document.getElementById('settings-google-form');
+    const googleLogoutBtn = document.getElementById('google-logout-btn');
+    const googleAutoSyncEl = document.getElementById('google-auto-sync');
+    const googleSyncNowBtn = document.getElementById('google-sync-now-btn');
+    const catForm = document.getElementById('settings-cat-form');
+    const itemForm = document.getElementById('settings-item-form');
+    const deviceResetBtn = document.getElementById('device-reset-btn');
+
+    if (googleForm) {
+      googleForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const emailInput = document.getElementById('google-email-input');
+        if (!emailInput) return;
+        const rawInput = emailInput.value.trim().replace(/\s+/g, '');
+        if (!rawInput) return;
+        const email = rawInput.includes('@') ? rawInput : `${rawInput}@gmail.com`;
+        state.googleAuth.signedIn = true;
+        state.googleAuth.email = email;
+        syncWithGoogleCloud(true);
+        renderHome();
+        renderCalendar();
+        renderSettingsPage();
+        showToast(`${email} 계정과 동기화되었습니다.`);
+      });
+    }
+
+    if (googleLogoutBtn) {
+      googleLogoutBtn.addEventListener('click', () => {
+        state.googleAuth.signedIn = false;
+        saveState();
+        renderSettingsGoogle();
+        showToast('로그아웃되었습니다.');
+      });
+    }
+
+    if (googleAutoSyncEl) {
+      googleAutoSyncEl.addEventListener('change', (e) => {
+        state.googleAuth.autoSync = e.target.checked;
+        saveState();
+      });
+    }
+
+    if (googleSyncNowBtn) {
+      googleSyncNowBtn.addEventListener('click', () => {
+        syncWithGoogleCloud(true);
+        renderHome();
+        renderCalendar();
+        renderSettingsPage();
+        const labelEl = document.getElementById('google-sync-now-label');
+        if (labelEl) {
+          labelEl.textContent = '동기화 완료';
+          setTimeout(() => {
+            labelEl.textContent = '지금 동기화';
+          }, 1500);
+        }
+      });
+    }
+
+    if (catForm) {
+      catForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const input = document.getElementById('settings-cat-input');
+        if (!input) return;
+        const name = input.value.trim();
+        if (!name) return;
+        const id = `cat-${Date.now()}`;
+        state.categories.push({ id, name, items: [] });
+        state.activeCategoryId = id;
+        state.settingsCategoryId = id;
+        catForm.reset();
+        saveState();
+        renderHome();
+        renderSettingsPage();
+      });
+    }
+
+    if (itemForm) {
+      itemForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const input = document.getElementById('settings-item-input');
+        if (!input) return;
+        const text = input.value.trim();
+        if (!text) return;
+        const cat = state.categories.find((c) => c.id === state.settingsCategoryId);
+        if (cat) {
+          cat.items.push({ id: `c-${Date.now()}`, text });
+          saveState();
+          renderHome();
+          renderSettingsPage();
+        }
+        itemForm.reset();
+      });
+    }
+
+    if (deviceResetBtn) {
+      deviceResetBtn.addEventListener('click', () => {
+        openConfirm({
+          title: '이 기기 데이터를 초기화할까요?',
+          message: '저장된 챙길 목록, 커스텀 카테고리·항목, 달력 기록이 모두 초기 상태로 되돌아갑니다.',
+          okLabel: '초기화',
+          onConfirm: () => {
+            resetAllDeviceData();
+            renderHome();
+            renderCalendar();
+            renderSettingsPage();
+            showToast('이 기기 데이터가 초기화되었습니다.');
+          }
+        });
+      });
+    }
+  }
+
+  return {
+    bindEvents,
+    renderSettingsPage
+  };
+}

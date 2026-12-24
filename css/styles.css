@@ -1,0 +1,126 @@
+/* 체크첩 (chk.uxpwa.com) — Stitch 디자인 시스템 기반 스타일 */
+
+.material-symbols-outlined,
+.material-symbols-rounded,
+.material-symbols-sharp,
+.material-icons {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  line-height: 1 !important;
+  box-sizing: content-box;
+  overflow: hidden;
+  white-space: nowrap;
+  direction: ltr;
+  vertical-align: middle;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+html {
+  overflow-y: auto;
+  overflow-x: clip;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  touch-action: pan-y;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.app-shell {
+  overflow-x: clip;
+}
+
+/* 모달 오픈 시 배경 스크롤 잠금 (전역 지침 4) */
+html.modal-open,
+body.modal-open {
+  overflow: hidden !important;
+  overscroll-behavior: contain;
+}
+
+.modal-backdrop {
+  touch-action: none;
+}
+
+/* 모바일 Safari 16px 미만 입력창 자동 확대 방지 */
+input,
+textarea,
+select {
+  font-size: 16px !important;
+}
+
+@keyframes slideInMobile {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-row-enter {
+  animation: slideInMobile 180ms ease-out forwards;
+}
+
+/* 가로 스크롤 카테고리 스트립 */
+.category-scrollbar {
+  touch-action: pan-x;
+  scrollbar-width: thin;
+  scrollbar-color: #6F7A71 #EBEFE9;
+}
+
+.category-scrollbar::-webkit-scrollbar {
+  height: 4px;
+}
+
+.category-scrollbar::-webkit-scrollbar-track {
+  background: #EBEFE9;
+  border-radius: 9999px;
+}
+
+.category-scrollbar::-webkit-scrollbar-thumb {
+  background: #6F7A71;
+  border-radius: 9999px;
+}
+
+.category-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: #005232;
+}
+
+/* 업데이트 띠배너: 문서 흐름 상단 전체 폭 (전역 지침 8) */
+.update-banner {
+  width: 100%;
+  background-color: #005232;
+  color: #FFFFFF;
+  border-bottom: 1.5px solid #1B6B46;
+  z-index: 30;
+}
+
+.update-banner-inner {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0.625rem 1rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+/* z-index 계층: toast > loading-modal > app-dialog (전역 지침 6) */
+.app-dialog-layer {
+  z-index: 50;
+}
+
+.loading-modal-layer {
+  z-index: 60;
+}
+
+.toast-layer {
+  z-index: 70;
+}
