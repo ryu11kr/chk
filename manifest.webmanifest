@@ -1,4 +1,5 @@
 {
+  "id": "./",
   "name": "체크첩 — 좌우 분할 체크리스트",
   "short_name": "체크첩",
   "description": "장보기·여행·입원 등 상황별 준비물을 왼쪽에서 골라 담고 오른쪽에서 완료 체크하며 달력에 기록하는 체크리스트 PWA",
@@ -9,16 +10,19 @@
   "background_color": "#F7FAF5",
   "theme_color": "#005232",
   "lang": "ko",
+  "prefer_related_applications": false,
   "icons": [
     {
       "src": "./icons/icon-192.png",
       "sizes": "192x192",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any"
     },
     {
       "src": "./icons/icon-512.png",
       "sizes": "512x512",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any"
     },
     {
       "src": "./icons/icon-maskable-512.png",

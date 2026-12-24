@@ -485,6 +485,6 @@ import { initPwaGuide } from './pwa-guide.js';
     showPage('calendar', false);
   }
 
-  initPwaGuide({ showToast });
+  initPwaGuide({ showToast, setModalVisible });
   initAppUpdater();
 })();

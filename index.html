@@ -15,6 +15,14 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
   <link rel="apple-touch-icon" href="./icons/icon-192.png">
+  <script>
+    window.__pwaDeferredInstall = null;
+    window.addEventListener('beforeinstallprompt', function (e) {
+      e.preventDefault();
+      window.__pwaDeferredInstall = e;
+      window.dispatchEvent(new CustomEvent('pwa-install-ready'));
+    });
+  </script>
 
   <!-- Open Graph / Twitter -->
   <meta property="og:type" content="website">
@@ -213,7 +221,12 @@
             </div>
           </div>
 
-          <div class="flex items-center gap-2 lg:gap-4">
+          <div class="flex items-center gap-2 lg:gap-3">
+            <button id="header-install-btn" type="button" class="inline-flex items-center gap-1 px-2.5 py-1 lg:px-3 lg:py-1.5 rounded border-[1.5px] border-light-primary bg-light-surface-container-low text-light-primary hover:bg-light-surface-variant font-label text-label-sm lg:text-label-md shrink-0 transition-colors">
+              <span class="material-symbols-outlined text-[15px] lg:text-[17px]" aria-hidden="true">install_mobile</span>
+              <span>앱 설치</span>
+            </button>
+
             <div class="flex items-baseline gap-2 lg:bg-light-surface-container-low lg:border-[1.5px] lg:border-light-outline-variant lg:rounded lg:px-4 lg:py-2">
               <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">완료율</span>
               <span id="mobile-percent" data-design-text-token="title-lg" class="font-headline text-title-lg lg:text-headline-md text-light-primary tabular-nums">0%</span>
@@ -480,7 +493,7 @@
         <section class="p-3.5 rounded bg-light-surface-container-low border-[1.5px] border-light-outline-variant flex flex-col gap-2.5">
           <h2 class="font-title text-title-md text-light-on-surface">홈 화면에 앱으로 추가</h2>
           <p class="font-body text-body-md text-light-on-surface-variant">앱처럼 전체 화면으로 빠르게 실행하고 오프라인에서도 체크리스트를 확인하세요.</p>
-          <button id="pwa-install-btn" hidden type="button" class="w-full py-2.5 px-3 rounded bg-light-primary text-light-on-primary font-label text-label-md flex items-center justify-center gap-1.5 hover:bg-light-primary-container transition-colors">
+          <button id="pwa-install-btn" type="button" class="w-full py-2.5 px-3 rounded bg-light-primary text-light-on-primary font-label text-label-md flex items-center justify-center gap-1.5 hover:bg-light-primary-container transition-colors">
             <span class="material-symbols-outlined text-[18px]" aria-hidden="true">install_mobile</span>
             <span>지금 앱 설치하기</span>
           </button>
@@ -746,6 +759,30 @@
       <div class="grid grid-cols-2 gap-2">
         <button id="confirm-cancel-btn" type="button" class="py-2.5 rounded border-[1.5px] border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-label text-label-lg hover:border-light-primary transition-colors">취소</button>
         <button id="confirm-ok-btn" type="button" class="py-2.5 rounded bg-light-error text-light-on-error font-label text-label-lg hover:opacity-90 transition-opacity">삭제</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Install Guide Modal (beforeinstallprompt 미지원 브라우저 안내) -->
+  <div id="install-guide-modal" hidden class="modal-backdrop app-dialog-layer fixed inset-0 bg-light-on-surface/40 flex items-center justify-center p-4">
+    <div role="dialog" aria-modal="true" aria-labelledby="install-guide-title" class="w-full max-w-sm bg-light-surface-container-lowest border-[1.5px] border-light-outline rounded p-5 flex flex-col gap-4">
+      <header class="flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2">
+          <span class="material-symbols-outlined text-[20px] text-light-primary" aria-hidden="true">install_mobile</span>
+          <h2 id="install-guide-title" class="font-title text-title-lg text-light-on-surface">앱 설치 안내</h2>
+        </div>
+        <button id="close-install-guide-btn" type="button" aria-label="닫기" class="w-8 h-8 rounded flex items-center justify-center text-light-on-surface-variant hover:bg-light-surface-container">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
+        </button>
+      </header>
+      <div class="flex flex-col gap-2.5">
+        <span id="install-guide-env-badge" class="self-start px-2.5 py-0.5 rounded-full border border-light-primary bg-light-surface-variant text-light-primary font-label text-label-sm">브라우저 안내</span>
+        <p id="install-guide-desc" class="font-body text-body-md text-light-on-surface text-pretty"></p>
+        <ol id="install-guide-steps" class="p-3 rounded border-[1.5px] border-light-outline-variant bg-light-surface-container-low flex flex-col gap-1.5 font-body text-body-md text-light-on-surface-variant"></ol>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="install-guide-copy-btn" type="button" class="flex-1 py-2.5 px-3 rounded border-[1.5px] border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:border-light-primary font-label text-label-md transition-colors">주소 복사</button>
+        <button id="install-guide-ok-btn" type="button" class="flex-1 py-2.5 px-3 rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container font-label text-label-md transition-colors">확인</button>
       </div>
     </div>
   </div>
