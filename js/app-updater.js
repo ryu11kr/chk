@@ -2,16 +2,15 @@
  * 체크첩 — PWA 업데이트 배너 및 빌드 추적 (전역 지침 표준)
  * - version.json의 build 번호 비교(nextBuild > loadedBuild) 단일 기준
  * - fetchBuildVersion() 실패 시 loadedBuild를 1 등으로 폴백하지 않고 null 유지
- * - 새로고침 전 loadedBuild 덮어쓰기 금지
- * - latestKnownBuild / dismissedBuild / UPDATE_TARGET_BUILD_KEY 분리
- * - controllerchange 리로드는 사용자 명시적 업데이트 요청 시에만 실행
+ * - LAST_BOOT_BUILD_KEY로 24시간 게이트 중에도 현재 실행 빌드 유지
+ * - 업데이트/새로고침 시: 모든 캐시 삭제 -> 모든 SW unregister -> ?_upd= 로 강제 재진입
  * - 프로덕션 자동 업데이트 확인·배너 표시는 하루 1회(24시간) 제한, 그 외에는 수동 확인 버튼 사용
- * - 로컬 개발 서버 3초 폴링, 이벤트 연타 60초 게이트
  */
 
 const VERSION_URL = './version.json';
 const DISMISSED_BUILD_KEY = 'chk_dismissed_build';
 const UPDATE_TARGET_BUILD_KEY = 'chk_update_target_build';
+const LAST_BOOT_BUILD_KEY = 'chk_loaded_build';
 const LAST_CHECK_AT_KEY = 'chk_last_update_check_at';
 const LOCAL_POLL_INTERVAL_MS = 3 * 1000;
 const PROD_CHECK_INTERVAL_MS = 24 * 60 * 60 * 1000;
@@ -21,8 +20,6 @@ let loadedBuild = null;
 let latestKnownBuild = null;
 let dismissedBuild = readStoredBuild(DISMISSED_BUILD_KEY);
 let swRegistration = null;
-let waitingWorker = null;
-let reloadRequestedByUser = false;
 let isReloading = false;
 let checkInFlight = false;
 let lastCheckAt = 0;
@@ -78,6 +75,18 @@ function writeLastCheckAt(ts = Date.now()) {
 function shouldRunAutoCheck() {
   if (isLocalDevHost()) return true;
   return Date.now() - readLastCheckAt() >= PROD_CHECK_INTERVAL_MS;
+}
+
+function consumeCacheBustParam() {
+  try {
+    const url = new URL(window.location.href);
+    if (!url.searchParams.has('_upd')) return false;
+    url.searchParams.delete('_upd');
+    history.replaceState(null, '', url.pathname + url.search + url.hash);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 export async function fetchBuildVersion() {
@@ -142,26 +151,37 @@ export async function clearAllWebCaches() {
   }
 }
 
-async function performReload() {
+export async function unregisterAllServiceWorkers() {
+  try {
+    if ('serviceWorker' in navigator) {
+      const regs = await navigator.serviceWorker.getRegistrations();
+      await Promise.all(regs.map((reg) => reg.unregister()));
+    }
+  } catch {
+    /* ignore sw unregister errors */
+  }
+}
+
+export async function forceHardRefresh() {
   if (isReloading) return;
   isReloading = true;
+  await clearAllWebCaches();
+  await unregisterAllServiceWorkers();
+  try {
+    const url = new URL(window.location.href);
+    url.searchParams.set('_upd', String(Date.now()));
+    window.location.replace(url.toString());
+  } catch {
+    window.location.reload();
+  }
+}
+
+async function performReload() {
   if (latestKnownBuild) {
     writeStoredBuild(UPDATE_TARGET_BUILD_KEY, latestKnownBuild);
+    writeStoredBuild(LAST_BOOT_BUILD_KEY, null);
   }
-  await clearAllWebCaches();
-  if (waitingWorker) {
-    try {
-      waitingWorker.postMessage({ type: 'SKIP_WAITING' });
-      setTimeout(() => {
-        window.location.reload();
-      }, 1200);
-      return;
-    } catch {
-      window.location.reload();
-      return;
-    }
-  }
-  window.location.reload();
+  await forceHardRefresh();
 }
 
 export async function checkForUpdates(manual = false) {
@@ -197,6 +217,7 @@ export async function checkForUpdates(manual = false) {
     if (loadedBuild === null) {
       loadedBuild = nextBuild;
       latestKnownBuild = nextBuild;
+      writeStoredBuild(LAST_BOOT_BUILD_KEY, loadedBuild);
       renderBuildLabel(loadedBuild);
       checkCompletedDialog();
       return { updated: false, reason: 'initialized', build: loadedBuild };
@@ -229,16 +250,25 @@ function startPolling() {
 }
 
 export async function initAppUpdater() {
-  if (isLocalDevHost() || shouldRunAutoCheck()) {
+  const cameFromUpdate = consumeCacheBustParam();
+  const storedBootBuild = readStoredBuild(LAST_BOOT_BUILD_KEY);
+
+  if (cameFromUpdate || isLocalDevHost() || shouldRunAutoCheck() || storedBootBuild === null) {
     loadedBuild = await fetchBuildVersion();
-    if (!isLocalDevHost() && loadedBuild !== null) {
-      writeLastCheckAt(Date.now());
-    }
     if (loadedBuild !== null) {
-      latestKnownBuild = loadedBuild;
-      renderBuildLabel(loadedBuild);
-      checkCompletedDialog();
+      writeStoredBuild(LAST_BOOT_BUILD_KEY, loadedBuild);
+      if (!isLocalDevHost()) {
+        writeLastCheckAt(Date.now());
+      }
     }
+  } else {
+    loadedBuild = storedBootBuild;
+  }
+
+  if (loadedBuild !== null) {
+    latestKnownBuild = loadedBuild;
+    renderBuildLabel(loadedBuild);
+    checkCompletedDialog();
   }
 
   const laterBtn = document.getElementById('update-later-btn');
@@ -258,7 +288,6 @@ export async function initAppUpdater() {
 
   if (nowBtn) {
     nowBtn.addEventListener('click', () => {
-      reloadRequestedByUser = true;
       performReload();
     });
   }
@@ -273,25 +302,14 @@ export async function initAppUpdater() {
     try {
       const swUrl = loadedBuild ? `./sw.js?build=${loadedBuild}` : './sw.js';
       swRegistration = await navigator.serviceWorker.register(swUrl);
-      if (swRegistration.waiting) {
-        waitingWorker = swRegistration.waiting;
-      }
       swRegistration.addEventListener('updatefound', () => {
         const installing = swRegistration.installing;
         if (!installing) return;
         installing.addEventListener('statechange', () => {
           if (installing.state === 'installed' && navigator.serviceWorker.controller) {
-            waitingWorker = installing;
             checkForUpdates(false);
           }
         });
-      });
-
-      navigator.serviceWorker.addEventListener('controllerchange', () => {
-        if (reloadRequestedByUser && !isReloading) {
-          isReloading = true;
-          window.location.reload();
-        }
       });
     } catch {
       /* ignore sw registration errors */

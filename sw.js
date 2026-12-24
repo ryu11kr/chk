@@ -35,7 +35,7 @@ self.addEventListener('message', (event) => {
 async function networkFirst(request) {
   const cache = await caches.open(CACHE_NAME);
   try {
-    const response = await fetch(request, { cache: 'no-cache' });
+    const response = await fetch(request, { cache: 'no-store' });
     if (response && response.ok && request.method === 'GET') {
       cache.put(request, response.clone());
     }

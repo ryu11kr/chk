@@ -2,7 +2,7 @@
  * 체크첩 — PWA 설치(원클릭 + 브라우저별 분기 안내), 앱 공유, 수동 업데이트 확인
  */
 
-import { checkForUpdates, clearAllWebCaches } from './app-updater.js';
+import { checkForUpdates, forceHardRefresh } from './app-updater.js';
 
 let deferredPrompt = window.__pwaDeferredInstall || null;
 
@@ -158,16 +158,7 @@ export function initPwaGuide({ showToast, setModalVisible }) {
         if (outcome === 'accepted') {
           if (clearCacheBtn) {
     clearCacheBtn.addEventListener('click', async () => {
-      await clearAllWebCaches();
-      if ('serviceWorker' in navigator) {
-        try {
-          const regs = await navigator.serviceWorker.getRegistrations();
-          await Promise.all(regs.map((r) => r.update()));
-        } catch {
-          /* ignore */
-        }
-      }
-      window.location.reload();
+      await forceHardRefresh();
     });
   }
 
@@ -185,16 +176,7 @@ export function initPwaGuide({ showToast, setModalVisible }) {
     deferredPrompt = window.__pwaDeferredInstall || null;
     if (clearCacheBtn) {
     clearCacheBtn.addEventListener('click', async () => {
-      await clearAllWebCaches();
-      if ('serviceWorker' in navigator) {
-        try {
-          const regs = await navigator.serviceWorker.getRegistrations();
-          await Promise.all(regs.map((r) => r.update()));
-        } catch {
-          /* ignore */
-        }
-      }
-      window.location.reload();
+      await forceHardRefresh();
     });
   }
 
@@ -207,16 +189,7 @@ export function initPwaGuide({ showToast, setModalVisible }) {
     window.__pwaDeferredInstall = e;
     if (clearCacheBtn) {
     clearCacheBtn.addEventListener('click', async () => {
-      await clearAllWebCaches();
-      if ('serviceWorker' in navigator) {
-        try {
-          const regs = await navigator.serviceWorker.getRegistrations();
-          await Promise.all(regs.map((r) => r.update()));
-        } catch {
-          /* ignore */
-        }
-      }
-      window.location.reload();
+      await forceHardRefresh();
     });
   }
 
@@ -228,16 +201,7 @@ export function initPwaGuide({ showToast, setModalVisible }) {
     window.__pwaDeferredInstall = null;
     if (clearCacheBtn) {
     clearCacheBtn.addEventListener('click', async () => {
-      await clearAllWebCaches();
-      if ('serviceWorker' in navigator) {
-        try {
-          const regs = await navigator.serviceWorker.getRegistrations();
-          await Promise.all(regs.map((r) => r.update()));
-        } catch {
-          /* ignore */
-        }
-      }
-      window.location.reload();
+      await forceHardRefresh();
     });
   }
 
@@ -309,16 +273,7 @@ export function initPwaGuide({ showToast, setModalVisible }) {
 
   if (clearCacheBtn) {
     clearCacheBtn.addEventListener('click', async () => {
-      await clearAllWebCaches();
-      if ('serviceWorker' in navigator) {
-        try {
-          const regs = await navigator.serviceWorker.getRegistrations();
-          await Promise.all(regs.map((r) => r.update()));
-        } catch {
-          /* ignore */
-        }
-      }
-      window.location.reload();
+      await forceHardRefresh();
     });
   }
 
