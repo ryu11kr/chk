@@ -3,6 +3,7 @@
  */
 
 import { state, saveState, syncWithGoogleCloud, resetAllDeviceData } from './storage.js';
+import { enableLongPressReorder } from './drag-reorder.js';
 
 export function createSettingsController({
   openConfirm,
@@ -60,13 +61,23 @@ export function createSettingsController({
     if (!settingsCatList) return;
     settingsCatList.innerHTML = '';
 
+    const canReorder = state.categories.length > 1;
     state.categories.forEach((cat) => {
       const row = document.createElement('div');
+      row.setAttribute('data-item-id', cat.id);
       row.className =
-        'flex items-center justify-between gap-2 px-3 py-2 rounded border-[1.5px] border-light-outline-variant bg-light-surface-container-low';
+        'reorder-item flex items-center justify-between gap-2 px-3 py-2 rounded border-[1.5px] border-light-outline-variant bg-light-surface-container-low';
 
       const info = document.createElement('div');
       info.className = 'flex items-center gap-2 min-w-0';
+
+      const handle = document.createElement('span');
+      handle.setAttribute('data-drag-handle', 'true');
+      handle.setAttribute('aria-hidden', 'true');
+      handle.className = canReorder
+        ? 'material-symbols-outlined text-[18px] text-light-on-surface-variant shrink-0 cursor-grab active:cursor-grabbing'
+        : 'material-symbols-outlined text-[18px] text-light-outline opacity-40 shrink-0 cursor-default';
+      handle.textContent = 'drag_indicator';
 
       const nameSpan = document.createElement('span');
       nameSpan.className = 'font-body text-body-md text-light-on-surface truncate';
@@ -76,15 +87,17 @@ export function createSettingsController({
       countSpan.className = 'font-mono text-label-sm text-light-on-surface-variant tabular-nums shrink-0';
       countSpan.textContent = `${cat.items.length}개`;
 
+      info.appendChild(handle);
       info.appendChild(nameSpan);
       info.appendChild(countSpan);
 
       const delBtn = document.createElement('button');
       delBtn.type = 'button';
+      delBtn.setAttribute('data-no-drag', 'true');
       delBtn.setAttribute('aria-label', `${cat.name} 카테고리 삭제`);
-      delBtn.disabled = state.categories.length <= 1;
+      delBtn.disabled = !canReorder;
       delBtn.className =
-        state.categories.length <= 1
+        !canReorder
           ? 'w-7 h-7 rounded flex items-center justify-center text-light-outline opacity-40 cursor-not-allowed shrink-0'
           : 'w-7 h-7 rounded flex items-center justify-center text-light-on-surface-variant hover:text-light-error hover:bg-light-surface-container transition-colors shrink-0';
       delBtn.innerHTML = '<span class="material-symbols-outlined text-[16px]" aria-hidden="true">delete</span>';
@@ -318,6 +331,28 @@ export function createSettingsController({
             showToast('이 기기 데이터가 초기화되었습니다.');
           }
         });
+      });
+    }
+
+    if (settingsCatList) {
+      enableLongPressReorder({
+        container: settingsCatList,
+        itemSelector: '[data-item-id]',
+        handleSelector: '[data-drag-handle]',
+        holdMs: 280,
+        onReorder: (orderedIds) => {
+          const byId = new Map(state.categories.map((c) => [c.id, c]));
+          const reordered = orderedIds.map((id) => byId.get(id)).filter(Boolean);
+          const seen = new Set(reordered.map((c) => c.id));
+          state.categories.forEach((c) => {
+            if (!seen.has(c.id)) reordered.push(c);
+          });
+          state.categories = reordered;
+          saveState();
+          renderHome();
+          renderSettingsPage();
+          showToast('카테고리 순서가 저장되었습니다.');
+        }
       });
     }
   }

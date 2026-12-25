@@ -151,6 +151,10 @@ body:not(.is-home-page) header.sticky {
   -webkit-touch-callout: none;
 }
 
+[data-drag-handle] {
+  touch-action: none;
+}
+
 .reorder-placeholder {
   opacity: 0.3 !important;
   border-style: dashed !important;

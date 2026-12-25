@@ -12,12 +12,14 @@ const AUTO_SCROLL_STEP_PX = 8;
  * @param {object} options
  * @param {HTMLElement} options.container - 스크롤 가능한 목록 컨테이너
  * @param {string} options.itemSelector - 정렬 가능한 각 항목 셀렉터 (data-item-id 속성 필수)
+ * @param {string} [options.handleSelector] - 즉시 드래그를 시작할 핸들 셀렉터(선택)
  * @param {number} [options.holdMs=280] - 롱프레스 인식 시간(ms)
  * @param {(orderedIds: string[]) => void} options.onReorder - 순서 변경 확정 콜백
  */
 export function enableLongPressReorder({
   container,
   itemSelector,
+  handleSelector,
   holdMs = HOLD_DELAY_MS,
   onReorder
 }) {
@@ -90,16 +92,30 @@ export function enableLongPressReorder({
       return;
     }
     const rect = container.getBoundingClientRect();
+    const canScrollContainer = container.scrollHeight > container.clientHeight + 1;
     let scrolled = false;
-    if (latestClientY < rect.top + AUTO_SCROLL_EDGE_PX && container.scrollTop > 0) {
-      container.scrollTop -= AUTO_SCROLL_STEP_PX;
-      scrolled = true;
-    } else if (
-      latestClientY > rect.bottom - AUTO_SCROLL_EDGE_PX &&
-      container.scrollTop + container.clientHeight < container.scrollHeight
-    ) {
-      container.scrollTop += AUTO_SCROLL_STEP_PX;
-      scrolled = true;
+    if (canScrollContainer) {
+      if (latestClientY < rect.top + AUTO_SCROLL_EDGE_PX && container.scrollTop > 0) {
+        container.scrollTop -= AUTO_SCROLL_STEP_PX;
+        scrolled = true;
+      } else if (
+        latestClientY > rect.bottom - AUTO_SCROLL_EDGE_PX &&
+        container.scrollTop + container.clientHeight < container.scrollHeight
+      ) {
+        container.scrollTop += AUTO_SCROLL_STEP_PX;
+        scrolled = true;
+      }
+    } else {
+      if (latestClientY < 64 && window.scrollY > 0) {
+        window.scrollBy(0, -AUTO_SCROLL_STEP_PX);
+        scrolled = true;
+      } else if (
+        latestClientY > window.innerHeight - 64 &&
+        window.scrollY + window.innerHeight < document.documentElement.scrollHeight
+      ) {
+        window.scrollBy(0, AUTO_SCROLL_STEP_PX);
+        scrolled = true;
+      }
     }
     if (scrolled) {
       swapWithTargetAtY(latestClientY);
@@ -184,6 +200,13 @@ export function enableLongPressReorder({
     startY = e.clientY;
     latestClientY = e.clientY;
     isDragging = false;
+
+    const isHandle = !!(handleSelector && e.target.closest(handleSelector));
+    if (isHandle) {
+      e.preventDefault();
+      startDrag();
+      return;
+    }
 
     holdTimer = setTimeout(() => {
       holdTimer = null;
