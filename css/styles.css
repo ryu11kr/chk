@@ -105,13 +105,19 @@ select {
   height: 0;
 }
 
-/* 업데이트 띠배너: 문서 흐름 상단 전체 폭 (전역 지침 8) */
+/* 업데이트 띠배너: 문서 흐름 상단 전체 폭 + 스크롤 시 상단 추적 (전역 지침 8) */
 .update-banner {
+  position: sticky;
+  top: 0;
   width: 100%;
   background-color: #005232;
   color: #FFFFFF;
   border-bottom: 1.5px solid #1B6B46;
-  z-index: 30;
+  z-index: 40;
+}
+
+body:not(.is-home-page) header.sticky {
+  top: var(--update-banner-h, 0px);
 }
 
 .update-banner-inner {

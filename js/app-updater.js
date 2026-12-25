@@ -111,6 +111,12 @@ function renderBuildLabel(build) {
   }
 }
 
+function syncUpdateBannerHeight() {
+  const banner = document.getElementById('update-banner');
+  const h = banner && !banner.hidden ? banner.offsetHeight : 0;
+  document.documentElement.style.setProperty('--update-banner-h', `${h}px`);
+}
+
 function showUpdateBanner(nextBuild) {
   const banner = document.getElementById('update-banner');
   const textEl = document.getElementById('update-banner-text');
@@ -121,11 +127,13 @@ function showUpdateBanner(nextBuild) {
       : '새 버전이 준비되었습니다.';
   }
   banner.hidden = false;
+  syncUpdateBannerHeight();
 }
 
 function hideUpdateBanner() {
   const banner = document.getElementById('update-banner');
   if (banner) banner.hidden = true;
+  syncUpdateBannerHeight();
 }
 
 function checkCompletedDialog() {
