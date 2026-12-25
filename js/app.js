@@ -7,6 +7,7 @@ import { createCalendarController } from './calendar.js';
 import { createSettingsController } from './settings.js';
 import { initAppUpdater } from './app-updater.js';
 import { initPwaGuide } from './pwa-guide.js';
+import { enableLongPressReorder } from './drag-reorder.js';
 
 (function () {
   // iOS Safari 등 SPA 스크롤 복원 수동 제어 (전역 지침 6)
@@ -149,10 +150,13 @@ import { initPwaGuide } from './pwa-guide.js';
       const added = isAdded(item.id);
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.disabled = added;
+      btn.setAttribute('data-item-id', item.id);
+      if (added) {
+        btn.setAttribute('aria-disabled', 'true');
+      }
       btn.className = added
-        ? 'w-full text-left px-2.5 py-2 lg:px-3.5 lg:py-3 rounded border-[1.5px] border-light-outline-variant bg-light-surface-container text-light-on-surface-variant opacity-55 flex items-center justify-between gap-1 cursor-default'
-        : 'w-full text-left px-2.5 py-2 lg:px-3.5 lg:py-3 rounded border-[1.5px] border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:border-light-primary flex items-center justify-between gap-1 cursor-pointer transition-colors';
+        ? 'reorder-item w-full text-left px-2.5 py-2 lg:px-3.5 lg:py-3 rounded border-[1.5px] border-light-outline-variant bg-light-surface-container text-light-on-surface-variant opacity-55 flex items-center justify-between gap-1 cursor-default'
+        : 'reorder-item w-full text-left px-2.5 py-2 lg:px-3.5 lg:py-3 rounded border-[1.5px] border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:border-light-primary flex items-center justify-between gap-1 cursor-pointer transition-colors';
 
       const span = document.createElement('span');
       span.setAttribute('data-design-text-token', 'body-md');
@@ -241,9 +245,10 @@ import { initPwaGuide } from './pwa-guide.js';
 
     state.rightItems.forEach((entry) => {
       const row = document.createElement('div');
+      row.setAttribute('data-item-id', entry.id);
       const rowBase = entry.checked
-        ? 'px-2 py-2 lg:px-3.5 lg:py-3 rounded border-[1.5px] border-light-primary bg-light-surface-variant flex items-center justify-between gap-1 transition-colors'
-        : 'px-2 py-2 lg:px-3.5 lg:py-3 rounded border-[1.5px] border-light-outline-variant bg-light-surface-container-lowest hover:border-light-primary flex items-center justify-between gap-1 transition-colors';
+        ? 'reorder-item px-2 py-2 lg:px-3.5 lg:py-3 rounded border-[1.5px] border-light-primary bg-light-surface-variant flex items-center justify-between gap-1 transition-colors'
+        : 'reorder-item px-2 py-2 lg:px-3.5 lg:py-3 rounded border-[1.5px] border-light-outline-variant bg-light-surface-container-lowest hover:border-light-primary flex items-center justify-between gap-1 transition-colors';
       row.className = rowBase + (entry.id === newId ? ' animate-row-enter' : '');
 
       const toggleBtn = document.createElement('button');
@@ -267,6 +272,7 @@ import { initPwaGuide } from './pwa-guide.js';
 
       const del = document.createElement('button');
       del.type = 'button';
+      del.setAttribute('data-no-drag', 'true');
       del.setAttribute('aria-label', `${entry.text} 빼기`);
       del.className =
         'w-6 h-6 rounded flex items-center justify-center text-light-on-surface-variant hover:text-light-error shrink-0';
@@ -371,6 +377,40 @@ import { initPwaGuide } from './pwa-guide.js';
 
   calendarCtrl.bindEvents();
   settingsCtrl.bindEvents();
+
+  function reorderByIds(list, orderedIds) {
+    const byId = new Map(list.map((item) => [item.id, item]));
+    const reordered = orderedIds.map((id) => byId.get(id)).filter(Boolean);
+    const seen = new Set(reordered.map((item) => item.id));
+    list.forEach((item) => {
+      if (!seen.has(item.id)) reordered.push(item);
+    });
+    return reordered;
+  }
+
+  enableLongPressReorder({
+    container: catalogEl,
+    itemSelector: '[data-item-id]',
+    holdMs: 280,
+    onReorder: (orderedIds) => {
+      const cat = state.categories.find((c) => c.id === state.activeCategoryId);
+      if (!cat) return;
+      cat.items = reorderByIds(cat.items, orderedIds);
+      saveState();
+      renderCatalog();
+    }
+  });
+
+  enableLongPressReorder({
+    container: rightEl,
+    itemSelector: '[data-item-id]',
+    holdMs: 280,
+    onReorder: (orderedIds) => {
+      state.rightItems = reorderByIds(state.rightItems, orderedIds);
+      saveState();
+      renderRight(null);
+    }
+  });
 
   // 초기화 버튼
   const resetBtn = document.getElementById('mobile-reset-btn');

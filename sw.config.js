@@ -10,6 +10,7 @@ self.__SW_CONFIG = {
     './css/styles.css',
     './js/storage.js',
     './js/app.js',
+    './js/drag-reorder.js',
     './js/calendar.js',
     './js/settings.js',
     './js/app-updater.js',
