@@ -16,8 +16,8 @@ self.__SW_CONFIG = {
     './js/app-updater.js',
     './js/pwa-guide.js',
     './pwa.config.json',
-    './manifest.webmanifest',
-    './icons/icon-192.png',
-    './icons/icon-512.png'
+    './manifest.webmanifest?v=2',
+    './icons/icon-192.png?v=2',
+    './icons/icon-512.png?v=2'
   ]
 };
