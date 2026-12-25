@@ -34,11 +34,18 @@ body {
   overflow-x: clip;
 }
 
-/* 홈 화면 좌우 독립 스크롤 (뷰포트 높이 고정 + 내부 영역만 스크롤) */
-body.is-home-page {
-  height: 100vh;
-  height: 100dvh;
+/* 홈 화면 좌우 독립 스크롤 (출렁임 없는 100svh 고정 높이 + 내부 영역만 스크롤) */
+html:has(body.is-home-page) {
   overflow: hidden;
+  overscroll-behavior-y: none;
+}
+
+body.is-home-page {
+  min-height: 0 !important;
+  height: 100vh;
+  height: 100svh;
+  overflow: hidden;
+  overscroll-behavior-y: none;
 }
 
 body.is-home-page .app-shell {
