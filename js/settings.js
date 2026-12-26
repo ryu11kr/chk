@@ -273,8 +273,6 @@ export function createSettingsController({
       return;
     }
 
-    let itemInputToFocus = null;
-
     selectedCat.items.forEach((item) => {
       const isEditing = editingItemId === item.id;
       const row = document.createElement('div');
@@ -341,7 +339,6 @@ export function createSettingsController({
         });
 
         row.appendChild(input);
-        itemInputToFocus = input;
 
         const saveBtn = document.createElement('button');
         saveBtn.type = 'button';
@@ -409,11 +406,6 @@ export function createSettingsController({
       row.appendChild(actions);
       settingsItemList.appendChild(row);
     });
-
-    if (itemInputToFocus) {
-      itemInputToFocus.focus();
-      itemInputToFocus.select();
-    }
   }
 
   function renderSettingsPage() {
