@@ -385,6 +385,7 @@ import { enableLongPressReorder } from './drag-reorder.js';
 
   settingsCtrl = createSettingsController({
     openConfirm,
+    setModalVisible,
     showToast,
     renderHome,
     renderCalendar: calendarCtrl.renderCalendar

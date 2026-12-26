@@ -429,8 +429,9 @@
 
         <!-- Section 2: 카테고리별 항목 추가 / 삭제 -->
         <section class="flex flex-col gap-3 pt-4 border-t-[1.5px] border-light-outline-variant">
-          <div class="flex items-center justify-between">
+          <div class="flex items-center justify-between gap-2">
             <h2 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">카테고리별 항목 관리</h2>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant shrink-0">꾹 눌러 초기화·삭제</span>
           </div>
 
           <div id="settings-cat-tabs" class="category-scrollbar flex items-center gap-1.5 overflow-x-auto pb-0.5" role="tablist" aria-label="관리할 카테고리 선택">
@@ -751,6 +752,43 @@
       </div>
 
       <button id="item-count-done-btn" type="button" class="w-full py-2.5 rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container transition-colors">확인</button>
+    </div>
+  </div>
+
+  <!-- Category Items Action Modal: 카테고리 항목 초기화 / 전체 삭제 -->
+  <div id="cat-items-action-modal" hidden class="modal-backdrop app-dialog-layer fixed inset-0 bg-light-on-surface/40 flex items-center justify-center p-4">
+    <div role="dialog" aria-modal="true" aria-labelledby="cat-action-modal-title" class="w-full max-w-sm bg-light-surface-container-lowest border-[1.5px] border-light-outline rounded p-5 flex flex-col gap-4">
+      <header class="flex items-center justify-between gap-2">
+        <h2 id="cat-action-modal-title" data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface truncate">카테고리 항목 관리</h2>
+        <button id="close-cat-action-modal" type="button" aria-label="닫기" class="w-8 h-8 rounded flex items-center justify-center text-light-on-surface-variant hover:bg-light-surface-container shrink-0">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
+        </button>
+      </header>
+
+      <form id="cat-action-form" class="flex flex-col gap-4">
+        <div class="flex flex-col gap-2">
+          <label id="cat-action-reset-label" class="cursor-pointer">
+            <input id="cat-action-reset-radio" type="radio" name="cat-items-action" value="reset" checked class="peer sr-only">
+            <div class="p-3 rounded border-[1.5px] border-light-outline-variant bg-light-surface-container-low peer-checked:border-light-primary peer-checked:bg-light-surface-variant peer-disabled:opacity-45 peer-disabled:cursor-not-allowed flex flex-col gap-0.5 transition-colors">
+              <span data-design-text-token="label-lg" class="font-label text-label-lg text-light-on-surface">초기화</span>
+              <span id="cat-action-reset-desc" data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">처음 설치 시 기본 항목만 남깁니다.</span>
+            </div>
+          </label>
+
+          <label class="cursor-pointer">
+            <input id="cat-action-clear-radio" type="radio" name="cat-items-action" value="clear" class="peer sr-only">
+            <div class="p-3 rounded border-[1.5px] border-light-outline-variant bg-light-surface-container-low peer-checked:border-light-error peer-checked:bg-light-error-container/30 flex flex-col gap-0.5 transition-colors">
+              <span data-design-text-token="label-lg" class="font-label text-label-lg text-light-error">전체 삭제</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">카테고리 내 항목을 모두 지웁니다.</span>
+            </div>
+          </label>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <button id="cat-action-cancel-btn" type="button" class="py-2.5 rounded border-[1.5px] border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-label text-label-lg hover:bg-light-surface-container transition-colors">취소</button>
+          <button type="submit" class="py-2.5 rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container transition-colors">저장</button>
+        </div>
+      </form>
     </div>
   </div>
 

@@ -148,7 +148,11 @@ body:not(.is-home-page) header.sticky {
 .reorder-item,
 .reorder-item *,
 #item-count-modal,
-#item-count-modal * {
+#item-count-modal *,
+#settings-cat-tabs,
+#settings-cat-tabs *,
+#cat-items-action-modal,
+#cat-items-action-modal * {
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;

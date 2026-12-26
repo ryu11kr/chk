@@ -2,11 +2,12 @@
  * 체크첩 — 설정 페이지 (Google 로그인·동기화, 카테고리·항목 관리, 기기 데이터 초기화)
  */
 
-import { state, saveState, syncWithGoogleCloud, resetAllDeviceData } from './storage.js';
+import { state, saveState, syncWithGoogleCloud, resetAllDeviceData, createDefaultCategories } from './storage.js';
 import { enableLongPressReorder } from './drag-reorder.js';
 
 export function createSettingsController({
   openConfirm,
+  setModalVisible,
   showToast,
   renderHome,
   renderCalendar
@@ -233,6 +234,7 @@ export function createSettingsController({
       const active = cat.id === state.settingsCategoryId;
       const tab = document.createElement('button');
       tab.type = 'button';
+      tab.setAttribute('data-cat-id', cat.id);
       tab.setAttribute('role', 'tab');
       tab.setAttribute('aria-selected', active ? 'true' : 'false');
       tab.className = active
@@ -551,6 +553,180 @@ export function createSettingsController({
           showToast('카테고리 순서가 저장되었습니다.');
         }
       });
+    }
+
+    const catActionModal = document.getElementById('cat-items-action-modal');
+    const catActionTitleEl = document.getElementById('cat-action-modal-title');
+    const closeCatActionModalBtn = document.getElementById('close-cat-action-modal');
+    const catActionCancelBtn = document.getElementById('cat-action-cancel-btn');
+    const catActionForm = document.getElementById('cat-action-form');
+    const catActionResetRadio = document.getElementById('cat-action-reset-radio');
+    const catActionClearRadio = document.getElementById('cat-action-clear-radio');
+    const catActionResetDesc = document.getElementById('cat-action-reset-desc');
+    let actionTargetCatId = null;
+
+    function openCatActionModal(catId) {
+      const cat = state.categories.find((c) => c.id === catId);
+      if (!cat || !catActionModal) return;
+      if (window.getSelection) {
+        try {
+          window.getSelection().removeAllRanges();
+        } catch (_) {}
+      }
+      actionTargetCatId = cat.id;
+      if (catActionTitleEl) catActionTitleEl.textContent = `${cat.name} 항목 관리`;
+
+      const defaultCat = createDefaultCategories().find((d) => d.id === cat.id);
+      if (catActionResetRadio && catActionClearRadio) {
+        if (defaultCat) {
+          catActionResetRadio.disabled = false;
+          catActionResetRadio.checked = true;
+          if (catActionResetDesc) {
+            catActionResetDesc.textContent = `처음 설치 시 기본 항목(${defaultCat.items.length}개)만 남깁니다.`;
+          }
+        } else {
+          catActionResetRadio.disabled = true;
+          catActionClearRadio.checked = true;
+          if (catActionResetDesc) {
+            catActionResetDesc.textContent = '직접 추가한 카테고리는 기본 항목이 없습니다.';
+          }
+        }
+      }
+
+      if (typeof setModalVisible === 'function') {
+        setModalVisible(catActionModal, true);
+      } else {
+        catActionModal.hidden = false;
+      }
+    }
+
+    function closeCatActionModal() {
+      actionTargetCatId = null;
+      if (!catActionModal) return;
+      if (typeof setModalVisible === 'function') {
+        setModalVisible(catActionModal, false);
+      } else {
+        catActionModal.hidden = true;
+      }
+    }
+
+    if (closeCatActionModalBtn) {
+      closeCatActionModalBtn.addEventListener('click', closeCatActionModal);
+    }
+    if (catActionCancelBtn) {
+      catActionCancelBtn.addEventListener('click', closeCatActionModal);
+    }
+    if (catActionForm) {
+      catActionForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const cat = state.categories.find((c) => c.id === actionTargetCatId);
+        if (!cat) {
+          closeCatActionModal();
+          return;
+        }
+        const selectedEl = catActionForm.querySelector('input[name="cat-items-action"]:checked');
+        const action = selectedEl ? selectedEl.value : 'clear';
+        const oldIds = new Set(cat.items.map((i) => i.id));
+
+        if (action === 'reset') {
+          const defaultCat = createDefaultCategories().find((d) => d.id === cat.id);
+          if (!defaultCat) return;
+          cat.items = JSON.parse(JSON.stringify(defaultCat.items));
+          const keptIds = new Set(cat.items.map((i) => i.id));
+          state.rightItems = state.rightItems.filter((i) => !oldIds.has(i.id) || keptIds.has(i.id));
+          showToast(`"${cat.name}" 항목이 기본 항목으로 초기화되었습니다.`);
+        } else {
+          cat.items = [];
+          state.rightItems = state.rightItems.filter((i) => !oldIds.has(i.id));
+          showToast(`"${cat.name}" 항목이 전체 삭제되었습니다.`);
+        }
+
+        editingItemId = null;
+        state.settingsCategoryId = cat.id;
+        saveState();
+        renderHome();
+        renderSettingsPage();
+        closeCatActionModal();
+      });
+    }
+
+    if (settingsCatTabs) {
+      let holdTimer = null;
+      let activePointerId = null;
+      let isHolding = false;
+      let startX = 0;
+      let startY = 0;
+      let suppressClickUntil = 0;
+
+      const clearHold = () => {
+        if (holdTimer) {
+          clearTimeout(holdTimer);
+          holdTimer = null;
+        }
+        activePointerId = null;
+        isHolding = false;
+      };
+
+      settingsCatTabs.addEventListener('pointerdown', (e) => {
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        const tabEl = e.target.closest('[data-cat-id]');
+        if (!tabEl || !settingsCatTabs.contains(tabEl)) return;
+        const catId = tabEl.getAttribute('data-cat-id');
+        if (!catId) return;
+
+        clearHold();
+        activePointerId = e.pointerId;
+        startX = e.clientX;
+        startY = e.clientY;
+
+        holdTimer = setTimeout(() => {
+          holdTimer = null;
+          isHolding = true;
+          suppressClickUntil = Date.now() + 600;
+          if (navigator.vibrate) {
+            try {
+              navigator.vibrate(15);
+            } catch (_) {}
+          }
+          openCatActionModal(catId);
+        }, 280);
+      });
+
+      window.addEventListener('pointermove', (e) => {
+        if (activePointerId === null || e.pointerId !== activePointerId) return;
+        if (Math.abs(e.clientX - startX) > 8 || Math.abs(e.clientY - startY) > 8) {
+          clearHold();
+        }
+      });
+
+      window.addEventListener('pointerup', (e) => {
+        if (activePointerId !== null && e.pointerId === activePointerId) {
+          if (isHolding) {
+            suppressClickUntil = Date.now() + 450;
+          }
+          clearHold();
+        }
+      });
+
+      window.addEventListener('pointercancel', (e) => {
+        if (activePointerId !== null && e.pointerId === activePointerId) {
+          clearHold();
+        }
+      });
+
+      settingsCatTabs.addEventListener(
+        'click',
+        (e) => {
+          if (Date.now() < suppressClickUntil) {
+            e.preventDefault();
+            e.stopPropagation();
+          }
+        },
+        true
+      );
+
+      settingsCatTabs.addEventListener('selectstart', (e) => e.preventDefault());
+      settingsCatTabs.addEventListener('contextmenu', (e) => e.preventDefault());
     }
   }
 
