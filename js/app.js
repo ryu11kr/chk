@@ -435,6 +435,11 @@ import { enableLongPressReorder } from './drag-reorder.js';
   function openItemCountModal(itemId) {
     const entry = state.rightItems.find((i) => i.id === itemId);
     if (!entry || !itemCountModal) return;
+    if (window.getSelection) {
+      try {
+        window.getSelection().removeAllRanges();
+      } catch (_) {}
+    }
     activeCountItemId = entry.id;
     if (itemCountTitleEl) itemCountTitleEl.textContent = entry.text;
     syncItemCountModalValue();
@@ -485,6 +490,7 @@ import { enableLongPressReorder } from './drag-reorder.js';
   if (rightEl) {
     let holdTimer = null;
     let activePointerId = null;
+    let isLongPressHolding = false;
     let startX = 0;
     let startY = 0;
     let suppressClickUntil = 0;
@@ -495,6 +501,7 @@ import { enableLongPressReorder } from './drag-reorder.js';
         holdTimer = null;
       }
       activePointerId = null;
+      isLongPressHolding = false;
     };
 
     rightEl.addEventListener('pointerdown', (e) => {
@@ -512,15 +519,15 @@ import { enableLongPressReorder } from './drag-reorder.js';
 
       holdTimer = setTimeout(() => {
         holdTimer = null;
-        activePointerId = null;
-        suppressClickUntil = Date.now() + 450;
+        isLongPressHolding = true;
+        suppressClickUntil = Date.now() + 600;
         if (navigator.vibrate) {
           try {
             navigator.vibrate(15);
           } catch (_) {}
         }
         openItemCountModal(itemId);
-      }, 300);
+      }, 280);
     });
 
     window.addEventListener('pointermove', (e) => {
@@ -532,6 +539,9 @@ import { enableLongPressReorder } from './drag-reorder.js';
 
     window.addEventListener('pointerup', (e) => {
       if (activePointerId !== null && e.pointerId === activePointerId) {
+        if (isLongPressHolding) {
+          suppressClickUntil = Date.now() + 450;
+        }
         clearHold();
       }
     });
@@ -553,11 +563,18 @@ import { enableLongPressReorder } from './drag-reorder.js';
       true
     );
 
-    rightEl.addEventListener('contextmenu', (e) => {
-      if (activePointerId !== null || Date.now() < suppressClickUntil) {
-        e.preventDefault();
-      }
+    rightEl.addEventListener('selectstart', (e) => {
+      e.preventDefault();
     });
+
+    rightEl.addEventListener('contextmenu', (e) => {
+      e.preventDefault();
+    });
+
+    if (itemCountModal) {
+      itemCountModal.addEventListener('selectstart', (e) => e.preventDefault());
+      itemCountModal.addEventListener('contextmenu', (e) => e.preventDefault());
+    }
   }
 
   // 초기화 버튼

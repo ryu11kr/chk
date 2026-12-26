@@ -258,7 +258,10 @@
         <div id="mobile-category-tabs" class="category-scrollbar lg:hidden flex items-center gap-1.5 overflow-x-auto pt-0.5 pb-1 whitespace-nowrap" role="tablist" aria-label="카테고리 선택">
           <!-- Rendered by JS -->
         </div>
-        <p class="lg:hidden font-label text-label-sm text-light-on-surface-variant pb-1 truncate">항목 길게 눌러 순서 변경</p>
+        <div class="lg:hidden flex items-center justify-between gap-2 pb-1">
+          <p class="font-label text-label-sm text-light-on-surface-variant truncate">항목 길게 눌러 순서 변경</p>
+          <p class="font-label text-label-sm text-light-on-surface-variant shrink-0">꾹 눌러 수량 조절</p>
+        </div>
       </header>
 
       <!-- History Edit Mode Banner -->
@@ -296,8 +299,11 @@
 
         <!-- RIGHT HALF: Packed / Active Checklist -->
         <section aria-label="내 체크리스트" class="lg:col-span-7 lg:border-[1.5px] lg:border-light-outline-variant bg-light-surface-container-lowest lg:rounded px-2 py-2.5 lg:p-6 flex flex-col gap-2 lg:gap-4 min-h-0 overflow-hidden">
-          <div class="flex items-center justify-between px-1 pb-1 lg:pb-3 border-b border-light-outline-variant">
-            <span data-design-text-token="label-md" class="font-label text-label-md lg:text-title-lg lg:font-title text-light-primary">챙길 목록</span>
+          <div class="flex items-center justify-between px-1 pb-1 lg:pb-3 border-b border-light-outline-variant gap-2">
+            <div class="flex items-baseline gap-2 min-w-0">
+              <span data-design-text-token="label-md" class="font-label text-label-md lg:text-title-lg lg:font-title text-light-primary shrink-0">챙길 목록</span>
+              <span class="hidden lg:inline font-label text-label-sm text-light-on-surface-variant truncate">꾹 눌러 수량 조절</span>
+            </div>
             <div class="flex items-center gap-2 shrink-0">
               <button id="mobile-reset-btn" type="button" class="text-light-on-surface-variant hover:text-light-primary transition-colors lg:px-2 lg:py-1">
                 <span data-design-text-token="label-sm" class="font-label text-label-sm lg:text-label-md">초기화</span>
