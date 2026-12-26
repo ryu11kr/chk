@@ -33,6 +33,45 @@ export function createSettingsController({
   const settingsItemList = document.getElementById('settings-item-list');
   let editingCategoryId = null;
   let editingItemId = null;
+  let isItemSelectMode = false;
+  let selectedItemIds = new Set();
+
+  function updateItemSelectionBars(selectedCat) {
+    const toolbar = document.getElementById('settings-item-toolbar');
+    const bulkBar = document.getElementById('settings-item-bulk-bar');
+    const selectAllBtn = document.getElementById('settings-item-select-all-btn');
+    const bulkDeleteBtn = document.getElementById('settings-item-bulk-delete-btn');
+    const items = selectedCat && Array.isArray(selectedCat.items) ? selectedCat.items : [];
+    const hasItems = items.length > 0;
+
+    if (!hasItems) {
+      isItemSelectMode = false;
+      selectedItemIds.clear();
+    } else {
+      const validIds = new Set(items.map((i) => i.id));
+      Array.from(selectedItemIds).forEach((id) => {
+        if (!validIds.has(id)) selectedItemIds.delete(id);
+      });
+    }
+
+    if (toolbar) toolbar.hidden = !hasItems || isItemSelectMode;
+    if (bulkBar) bulkBar.hidden = !hasItems || !isItemSelectMode;
+
+    if (selectAllBtn && hasItems) {
+      const allSelected = selectedItemIds.size === items.length;
+      selectAllBtn.textContent = allSelected ? '전체 해제' : '전체 선택';
+    }
+
+    if (bulkDeleteBtn) {
+      const count = selectedItemIds.size;
+      bulkDeleteBtn.textContent = `${count}개 삭제`;
+      bulkDeleteBtn.disabled = count === 0;
+      bulkDeleteBtn.className =
+        count > 0
+          ? 'px-3 py-1 rounded bg-light-error text-light-on-error font-label text-label-sm hover:opacity-90 transition-opacity'
+          : 'px-3 py-1 rounded bg-light-error text-light-on-error font-label text-label-sm opacity-40 cursor-not-allowed transition-opacity';
+    }
+  }
 
   function renderSettingsGoogle() {
     const badge = document.getElementById('google-sync-badge');
@@ -258,12 +297,15 @@ export function createSettingsController({
       tab.addEventListener('click', () => {
         state.settingsCategoryId = cat.id;
         editingItemId = null;
+        isItemSelectMode = false;
+        selectedItemIds.clear();
         renderSettingsItems();
       });
       settingsCatTabs.appendChild(tab);
     });
 
     const selectedCat = state.categories.find((c) => c.id === state.settingsCategoryId);
+    updateItemSelectionBars(selectedCat);
     settingsItemList.innerHTML = '';
     if (!selectedCat || selectedCat.items.length === 0) {
       const empty = document.createElement('p');
@@ -274,10 +316,43 @@ export function createSettingsController({
     }
 
     selectedCat.items.forEach((item) => {
-      const isEditing = editingItemId === item.id;
+      const isEditing = !isItemSelectMode && editingItemId === item.id;
+      const isChecked = isItemSelectMode && selectedItemIds.has(item.id);
       const row = document.createElement('div');
-      row.className =
-        'flex items-center justify-between gap-2 px-3 py-1.5 rounded border-[1.5px] border-light-outline-variant bg-light-surface-container-lowest';
+      row.className = isChecked
+        ? 'flex items-center justify-between gap-2 px-3 py-1.5 rounded border-[1.5px] border-light-primary bg-light-surface-variant cursor-pointer transition-colors'
+        : isItemSelectMode
+          ? 'flex items-center justify-between gap-2 px-3 py-1.5 rounded border-[1.5px] border-light-outline-variant bg-light-surface-container-lowest cursor-pointer hover:border-light-primary transition-colors'
+          : 'flex items-center justify-between gap-2 px-3 py-1.5 rounded border-[1.5px] border-light-outline-variant bg-light-surface-container-lowest';
+
+      if (isItemSelectMode) {
+        const label = document.createElement('label');
+        label.className = 'flex items-center gap-2.5 flex-1 min-w-0 py-0.5 cursor-pointer';
+
+        const checkbox = document.createElement('input');
+        checkbox.type = 'checkbox';
+        checkbox.checked = isChecked;
+        checkbox.setAttribute('aria-label', `${item.text} 선택`);
+        checkbox.className = 'w-4 h-4 accent-light-primary rounded shrink-0';
+        checkbox.addEventListener('change', () => {
+          if (checkbox.checked) {
+            selectedItemIds.add(item.id);
+          } else {
+            selectedItemIds.delete(item.id);
+          }
+          renderSettingsItems();
+        });
+
+        const textSpan = document.createElement('span');
+        textSpan.className = 'font-body text-body-md text-light-on-surface truncate min-w-0';
+        textSpan.textContent = item.text;
+
+        label.appendChild(checkbox);
+        label.appendChild(textSpan);
+        row.appendChild(label);
+        settingsItemList.appendChild(row);
+        return;
+      }
 
       const actions = document.createElement('div');
       actions.className = 'flex items-center gap-1 shrink-0';
@@ -421,6 +496,10 @@ export function createSettingsController({
     const googleSyncNowBtn = document.getElementById('google-sync-now-btn');
     const catForm = document.getElementById('settings-cat-form');
     const itemForm = document.getElementById('settings-item-form');
+    const selectModeBtn = document.getElementById('settings-item-select-mode-btn');
+    const selectAllBtn = document.getElementById('settings-item-select-all-btn');
+    const bulkDeleteBtn = document.getElementById('settings-item-bulk-delete-btn');
+    const bulkCancelBtn = document.getElementById('settings-item-bulk-cancel-btn');
     const deviceResetBtn = document.getElementById('device-reset-btn');
 
     if (googleLoginBtn) {
@@ -572,6 +651,65 @@ export function createSettingsController({
           }
         }
         itemForm.reset();
+      });
+    }
+
+    if (selectModeBtn) {
+      selectModeBtn.addEventListener('click', () => {
+        isItemSelectMode = true;
+        editingItemId = null;
+        selectedItemIds.clear();
+        renderSettingsItems();
+      });
+    }
+
+    if (bulkCancelBtn) {
+      bulkCancelBtn.addEventListener('click', () => {
+        isItemSelectMode = false;
+        selectedItemIds.clear();
+        renderSettingsItems();
+      });
+    }
+
+    if (selectAllBtn) {
+      selectAllBtn.addEventListener('click', () => {
+        const selectedCat = state.categories.find((c) => c.id === state.settingsCategoryId);
+        if (!selectedCat || selectedCat.items.length === 0) return;
+        if (selectedItemIds.size === selectedCat.items.length) {
+          selectedItemIds.clear();
+        } else {
+          selectedCat.items.forEach((it) => selectedItemIds.add(it.id));
+        }
+        renderSettingsItems();
+      });
+    }
+
+    if (bulkDeleteBtn) {
+      bulkDeleteBtn.addEventListener('click', () => {
+        const selectedCat = state.categories.find((c) => c.id === state.settingsCategoryId);
+        if (!selectedCat || selectedItemIds.size === 0) return;
+        const count = selectedItemIds.size;
+        openConfirm({
+          title: `선택한 ${count}개 항목을 삭제할까요?`,
+          message: `"${selectedCat.name}"에서 선택한 ${count}개 항목을 목록에서 완전히 삭제합니다.`,
+          okLabel: '삭제',
+          onConfirm: () => {
+            const removeSet = new Set(selectedItemIds);
+            removeSet.forEach((rid) => {
+              recordTombstone(`item:${selectedCat.id}:${rid}`);
+              recordTombstone(`right:${rid}`);
+            });
+            selectedCat.items = selectedCat.items.filter((i) => !removeSet.has(i.id));
+            state.rightItems = state.rightItems.filter((i) => !removeSet.has(i.id));
+            isItemSelectMode = false;
+            selectedItemIds.clear();
+            editingItemId = null;
+            saveState();
+            renderHome();
+            renderSettingsPage();
+            showToast(`${count}개 항목이 삭제되었습니다.`);
+          }
+        });
       });
     }
 
