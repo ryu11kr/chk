@@ -172,3 +172,8 @@ body:not(.is-home-page) header.sticky {
   background-color: #FFFFFF !important;
   opacity: 0.96 !important;
 }
+
+.text-wrap-anywhere {
+  overflow-wrap: anywhere;
+  word-break: normal;
+}

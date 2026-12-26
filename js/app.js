@@ -161,7 +161,7 @@ import { enableLongPressReorder } from './drag-reorder.js';
 
       const span = document.createElement('span');
       span.setAttribute('data-design-text-token', 'body-md');
-      span.className = 'font-body text-body-md leading-snug';
+      span.className = 'font-body text-body-md leading-snug min-w-0 text-wrap-anywhere';
       span.textContent = item.text;
       btn.appendChild(span);
 
@@ -270,8 +270,8 @@ import { enableLongPressReorder } from './drag-reorder.js';
       const textSpan = document.createElement('span');
       textSpan.setAttribute('data-design-text-token', 'body-md');
       textSpan.className = entry.checked
-        ? 'font-body text-body-md text-light-primary font-medium line-through leading-snug break-keep min-w-0'
-        : 'font-body text-body-md text-light-on-surface leading-snug break-keep min-w-0';
+        ? 'font-body text-body-md text-light-primary font-medium line-through leading-snug flex-1 min-w-0 text-wrap-anywhere'
+        : 'font-body text-body-md text-light-on-surface leading-snug flex-1 min-w-0 text-wrap-anywhere';
       textSpan.textContent = entry.text;
 
       toggleBtn.appendChild(textSpan);
