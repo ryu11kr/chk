@@ -280,18 +280,18 @@
             </div>
           </div>
 
-          <div class="flex items-center gap-2 lg:gap-3">
-            <button id="home-sync-btn" type="button" hidden aria-label="지금 동기화" title="클라우드 동기화" class="inline-flex items-center gap-1 px-2 py-1 lg:px-3 lg:py-1.5 rounded border-[1.5px] border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:border-light-primary hover:text-light-primary font-label text-label-sm lg:text-label-md shrink-0 transition-colors disabled:opacity-50">
-              <span id="home-sync-icon" class="material-symbols-outlined text-[16px] lg:text-[18px]" aria-hidden="true">sync</span>
-              <span class="hidden lg:inline">동기화</span>
+          <div class="flex items-center justify-end flex-wrap gap-1.5 lg:flex-nowrap lg:gap-3">
+            <button id="home-sync-btn" type="button" hidden aria-label="빠른 동기화" title="클라우드 빠른 동기화" class="inline-flex items-center gap-1 px-2.5 py-1 lg:px-3 lg:py-1.5 rounded border-[1.5px] border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:border-light-primary hover:text-light-primary font-label text-label-sm lg:text-label-md whitespace-nowrap shrink-0 transition-colors disabled:opacity-50">
+              <span id="home-sync-icon" class="material-symbols-outlined text-[15px] lg:text-[17px]" aria-hidden="true">sync</span>
+              <span>빠른 동기화</span>
             </button>
 
-            <button id="header-install-btn" type="button" class="inline-flex items-center gap-1 px-2.5 py-1 lg:px-3 lg:py-1.5 rounded border-[1.5px] border-light-primary bg-light-surface-container-low text-light-primary hover:bg-light-surface-variant font-label text-label-sm lg:text-label-md shrink-0 transition-colors">
+            <button id="header-install-btn" type="button" class="inline-flex items-center gap-1 px-2.5 py-1 lg:px-3 lg:py-1.5 rounded border-[1.5px] border-light-primary bg-light-surface-container-low text-light-primary hover:bg-light-surface-variant font-label text-label-sm lg:text-label-md whitespace-nowrap shrink-0 transition-colors">
               <span class="material-symbols-outlined text-[15px] lg:text-[17px]" aria-hidden="true">install_mobile</span>
               <span>앱 설치</span>
             </button>
 
-            <div class="flex items-baseline gap-2 lg:bg-light-surface-container-low lg:border-[1.5px] lg:border-light-outline-variant lg:rounded lg:px-4 lg:py-2">
+            <div class="flex items-baseline gap-2 shrink-0 whitespace-nowrap lg:bg-light-surface-container-low lg:border-[1.5px] lg:border-light-outline-variant lg:rounded lg:px-4 lg:py-2">
               <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">완료율</span>
               <span id="mobile-percent" data-design-text-token="title-lg" class="font-headline text-title-lg lg:text-headline-md text-light-primary tabular-nums">0%</span>
               <span id="mobile-ratio" data-design-text-token="mono-md" class="font-mono text-mono-md text-light-on-surface-variant tabular-nums">0/0</span>
