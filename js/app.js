@@ -457,11 +457,6 @@ import { enableLongPressReorder } from './drag-reorder.js';
   if (itemCountDoneBtn) {
     itemCountDoneBtn.addEventListener('click', closeItemCountModal);
   }
-  if (itemCountModal) {
-    itemCountModal.addEventListener('click', (e) => {
-      if (e.target === itemCountModal) closeItemCountModal();
-    });
-  }
   if (itemCountResetBtn) {
     itemCountResetBtn.addEventListener('click', () => {
       const entry = state.rightItems.find((i) => i.id === activeCountItemId);
