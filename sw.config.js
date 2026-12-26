@@ -4,6 +4,7 @@ self.__SW_CONFIG = {
   precacheUrls: [
     './',
     './index.html',
+    './guide.html',
     './offline.html',
     './privacy.html',
     './terms.html',

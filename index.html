@@ -3,14 +3,18 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <title>체크첩</title>
-  <meta name="description" content="장보기·여행·입원 등 상황별 준비물을 왼쪽에서 골라 담고 오른쪽에서 완료 체크하며 달력에 기록하는 무료 좌우 분할 체크리스트 PWA입니다.">
-  <meta name="keywords" content="체크첩, 체크리스트, 준비물 리스트, 장보기 체크리스트, 여행 준비물, 입원 준비물, PWA, 무료 체크리스트">
-  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
+  <title>체크첩 — 장보기·여행·입원 준비물 체크리스트</title>
+  <meta name="description" content="장보기·여행·입원·캠핑 등 상황별 준비물을 왼쪽에서 골라 담고 오른쪽에서 완료 체크하며 달력에 날짜별로 기록하는 무료 온라인 체크리스트 웹앱입니다. 설치나 회원가입 없이 바로 쓰고 홈 화면에 앱으로 추가해 오프라인에서도 사용할 수 있습니다.">
+  <meta name="keywords" content="체크첩, 체크리스트, 준비물 리스트, 장보기 목록, 여행 준비물, 입원 준비물, 캠핑 준비물, 무료 체크리스트, 온라인 체크리스트, 달력 기록, 할일 체크">
+  <meta name="author" content="체크첩 (uxpwa)">
+  <meta name="application-name" content="체크첩">
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
   <meta name="theme-color" content="#005232">
+  <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="체크첩">
+  <meta name="format-detection" content="telephone=no">
   <link rel="canonical" href="https://chk.uxpwa.com/">
   <link rel="manifest" href="./manifest.webmanifest?v=2">
   <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png?v=2">
@@ -27,8 +31,8 @@
   <!-- Open Graph / Twitter -->
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="체크첩">
-  <meta property="og:title" content="체크첩 — 좌우 분할 체크리스트">
-  <meta property="og:description" content="왼쪽에서 골라 담고, 오른쪽에서 완료 체크하며 달력에 날짜별로 기록하는 실무·생활 체크리스트">
+  <meta property="og:title" content="체크첩 — 장보기·여행·입원 준비물 체크리스트">
+  <meta property="og:description" content="왼쪽에서 상황별 준비물을 골라 담고, 오른쪽에서 완료 체크하며 달력에 날짜별로 기록하는 무료 온라인 체크리스트 웹앱">
   <meta property="og:url" content="https://chk.uxpwa.com/">
   <meta property="og:image" content="https://chk.uxpwa.com/images/og-banner.png">
   <meta property="og:image:width" content="1200">
@@ -36,8 +40,8 @@
   <meta property="og:image:alt" content="체크첩 — 왼쪽에서 골라 담고 오른쪽에서 완료 체크하는 좌우 분할 체크리스트">
   <meta property="og:locale" content="ko_KR">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="체크첩 — 좌우 분할 체크리스트">
-  <meta name="twitter:description" content="상황별 준비물을 왼쪽에서 눌러 담고 오른쪽에서 완료 체크하세요.">
+  <meta name="twitter:title" content="체크첩 — 장보기·여행·입원 준비물 체크리스트">
+  <meta name="twitter:description" content="장보기·여행·입원 등 상황별 준비물을 왼쪽에서 눌러 담고 오른쪽에서 완료 체크하며 달력에 기록하세요.">
   <meta name="twitter:image" content="https://chk.uxpwa.com/images/og-banner.png">
 
   <!-- Schema.org JSON-LD (SEO / GEO) -->
@@ -45,6 +49,13 @@
   {
     "@context": "https://schema.org",
     "@graph": [
+      {
+        "@type": "WebSite",
+        "name": "체크첩",
+        "alternateName": "CheckChub",
+        "url": "https://chk.uxpwa.com/",
+        "inLanguage": "ko"
+      },
       {
         "@type": "WebApplication",
         "name": "체크첩",
@@ -54,12 +65,22 @@
         "operatingSystem": "Web, iOS, Android, Windows, macOS",
         "inLanguage": "ko",
         "isAccessibleForFree": true,
+        "browserRequirements": "Requires JavaScript. Modern mobile and desktop browsers supported.",
+        "screenshot": "https://chk.uxpwa.com/images/og-banner.png",
+        "featureList": [
+          "상황별 기본 카테고리(장보기·여행·입원·캠핑·운동·육아·반려동물·이사·비상) 제공",
+          "좌우 분할 화면으로 항목 선택 즉시 챙길 목록에 담기 및 실시간 완료율 표시",
+          "항목 꾹 눌러 수량(개수) 조절 및 드래그 순서 변경",
+          "달력에 날짜별 체크리스트 기록 저장·수정·삭제",
+          "Google 계정 로그인을 통한 카테고리·항목 순서·달력 데이터 클라우드 동기화",
+          "홈 화면에 앱으로 추가 및 오프라인 지원"
+        ],
         "offers": {
           "@type": "Offer",
           "price": "0",
           "priceCurrency": "KRW"
         },
-        "description": "장보기·여행·입원 등 상황별 기본 항목을 왼쪽에서 골라 담고 오른쪽 챙길 목록에서 완료 체크하며 달력에 저장하는 좌우 분할 체크리스트 PWA"
+        "description": "장보기·여행·입원 등 상황별 기본 준비물을 왼쪽에서 골라 담고 오른쪽 챙길 목록에서 완료 체크하며 달력에 날짜별로 기록하는 무료 좌우 분할 체크리스트 웹앱"
       },
       {
         "@type": "FAQPage",
@@ -69,7 +90,7 @@
             "name": "체크첩은 무료로 바로 사용할 수 있나요?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "네, 별도 회원가입이나 설치 없이 브라우저에서 즉시 무료로 사용할 수 있으며 홈 화면에 앱으로 추가해 오프라인에서도 동작합니다."
+              "text": "네, 별도 회원가입이나 앱 스토어 설치 없이 브라우저에서 즉시 무료로 사용할 수 있으며, 홈 화면에 앱으로 추가하면 오프라인에서도 동작합니다."
             }
           },
           {
@@ -77,7 +98,23 @@
             "name": "작성한 체크리스트를 날짜별로 저장할 수 있나요?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "오른쪽 챙길 목록의 저장 버튼을 누르면 달력에서 원하는 날짜를 선택해 제목과 함께 기록으로 저장하고, 언제든 다시 열어 체크하거나 수정할 수 있습니다."
+              "text": "오른쪽 챙길 목록의 저장 버튼을 누르면 달력에서 원하는 날짜를 선택해 제목과 함께 기록으로 저장하고, 언제든 다시 열어 체크하거나 수정·삭제할 수 있습니다."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "스마트폰과 PC에서 같은 체크리스트와 카테고리를 동기화할 수 있나요?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "설정 화면에서 Google 계정으로 로그인하면 직접 추가한 카테고리·항목·순서와 달력에 저장한 체크리스트까지 클라우드에 동기화되어 다른 기기에서도 그대로 이어서 사용할 수 있습니다."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "나만의 카테고리나 준비물 항목을 추가·수정할 수 있나요?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "홈 화면의 + 추가 버튼 또는 설정 화면에서 쉼표(,)로 여러 카테고리와 항목을 한 번에 추가하거나 이름을 수정하고 드래그로 순서를 바꿀 수 있습니다."
             }
           }
         ]
@@ -480,10 +517,10 @@
         <!-- Dedicated Manual URL Banner -->
         <div class="p-3.5 rounded bg-light-surface-container-low border-[1.5px] border-light-outline-variant flex flex-col gap-1.5">
           <div class="flex items-center justify-between gap-2">
-            <span data-design-text-token="label-md" class="font-label text-label-md text-light-primary">매뉴얼 전용 URL</span>
-            <a id="manual-external-link" href="https://chk.uxpwa.com/#/manual" target="_blank" rel="noopener" class="font-label text-label-sm text-light-primary underline">새 창 열기</a>
+            <span data-design-text-token="label-md" class="font-label text-label-md text-light-primary">사용 가이드 문서</span>
+            <a id="manual-external-link" href="./guide.html" target="_blank" rel="noopener" class="font-label text-label-sm text-light-primary underline">새 창 열기</a>
           </div>
-          <code id="manual-url-display" class="font-mono text-mono-md text-light-on-surface-variant break-all">https://chk.uxpwa.com/#/manual</code>
+          <code id="manual-url-display" class="font-mono text-mono-md text-light-on-surface-variant break-all">https://chk.uxpwa.com/guide.html</code>
         </div>
 
         <ol class="flex flex-col gap-3">
