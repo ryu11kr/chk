@@ -497,19 +497,50 @@ export function createSettingsController({
         e.preventDefault();
         const input = document.getElementById('settings-cat-input');
         if (!input) return;
-        const name = input.value.trim();
-        if (!name) return;
-        const nowMs = Date.now();
-        const id = `cat-${nowMs}`;
-        state.categories.push({ id, name, items: [], updatedAt: nowMs, itemsOrderUpdatedAt: nowMs });
-        state.categoriesOrderUpdatedAt = nowMs;
-        state.activeCategoryId = id;
-        state.activeCategoryUpdatedAt = nowMs;
-        state.settingsCategoryId = id;
+        const namesToAdd = Array.from(
+          new Set(
+            input.value
+              .split(',')
+              .map((s) => s.trim())
+              .filter(Boolean)
+          )
+        );
+        if (namesToAdd.length === 0) return;
+
+        const nowBase = Date.now();
+        let addedCount = 0;
+        let lastAddedId = null;
+
+        namesToAdd.forEach((name, idx) => {
+          if (!state.categories.some((existing) => existing.name === name)) {
+            const id = `cat-${nowBase}-${idx}`;
+            state.categories.push({
+              id,
+              name,
+              items: [],
+              updatedAt: nowBase,
+              itemsOrderUpdatedAt: nowBase
+            });
+            addedCount += 1;
+            lastAddedId = id;
+          }
+        });
+
+        if (addedCount > 0 && lastAddedId) {
+          state.categoriesOrderUpdatedAt = nowBase;
+          state.activeCategoryId = lastAddedId;
+          state.activeCategoryUpdatedAt = nowBase;
+          state.settingsCategoryId = lastAddedId;
+          saveState();
+          renderHome();
+          renderSettingsPage();
+          if (addedCount > 1) {
+            showToast(`${addedCount}개 카테고리가 추가되었습니다.`);
+          }
+        } else {
+          showToast('이미 등록된 카테고리입니다.');
+        }
         catForm.reset();
-        saveState();
-        renderHome();
-        renderSettingsPage();
       });
     }
 
