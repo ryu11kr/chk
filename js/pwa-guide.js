@@ -48,7 +48,7 @@ function getInstallGuideContent(env) {
         badge: 'iOS Safari',
         desc: 'iPhone/iPad Safari에서는 공유 메뉴를 통해 홈 화면에 앱으로 추가할 수 있습니다.',
         steps: [
-          '1. 브라우저 하단의 공유(□↑) 버튼을 누릅니다.',
+          '1. 브라우저 하단의 메뉴(≡) → 공유 버튼을 누릅니다.',
           '2. 아래로 스크롤해 "홈 화면에 추가"를 선택합니다.',
           '3. 우측 상단 "추가"를 누르면 홈 화면에 앱이 생성됩니다.'
         ]
@@ -60,7 +60,7 @@ function getInstallGuideContent(env) {
         steps: [
           '1. 아래 "주소 복사" 버튼을 눌러 링크를 복사합니다.',
           '2. Safari 앱을 열어 주소를 붙여넣고 접속합니다.',
-          '3. Safari 하단 공유(□↑) → "홈 화면에 추가"를 눌러 주세요.'
+          '3. Safari 하단 메뉴(≡) → 공유 → "홈 화면에 추가"를 눌러 주세요.'
         ]
       };
     case 'inapp':
