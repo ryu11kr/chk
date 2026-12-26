@@ -14,6 +14,7 @@ export function createSettingsController({
   const settingsCatList = document.getElementById('settings-cat-list');
   const settingsCatTabs = document.getElementById('settings-cat-tabs');
   const settingsItemList = document.getElementById('settings-item-list');
+  let editingCategoryId = null;
 
   function renderSettingsGoogle() {
     const badge = document.getElementById('google-sync-badge');
@@ -62,68 +63,162 @@ export function createSettingsController({
     settingsCatList.innerHTML = '';
 
     const canReorder = state.categories.length > 1;
+    let inputToFocus = null;
+
     state.categories.forEach((cat) => {
+      const isEditing = editingCategoryId === cat.id;
       const row = document.createElement('div');
       row.setAttribute('data-item-id', cat.id);
       row.className =
         'reorder-item flex items-center justify-between gap-2 px-3 py-2 rounded border-[1.5px] border-light-outline-variant bg-light-surface-container-low';
 
       const info = document.createElement('div');
-      info.className = 'flex items-center gap-2 min-w-0';
+      info.className = 'flex items-center gap-2 min-w-0 flex-1';
 
       const handle = document.createElement('span');
       handle.setAttribute('data-drag-handle', 'true');
       handle.setAttribute('aria-hidden', 'true');
-      handle.className = canReorder
+      handle.className = canReorder && !isEditing
         ? 'material-symbols-outlined text-[18px] text-light-on-surface-variant shrink-0 cursor-grab active:cursor-grabbing'
         : 'material-symbols-outlined text-[18px] text-light-outline opacity-40 shrink-0 cursor-default';
       handle.textContent = 'drag_indicator';
-
-      const nameSpan = document.createElement('span');
-      nameSpan.className = 'font-body text-body-md text-light-on-surface truncate';
-      nameSpan.textContent = cat.name;
-
-      const countSpan = document.createElement('span');
-      countSpan.className = 'font-mono text-label-sm text-light-on-surface-variant tabular-nums shrink-0';
-      countSpan.textContent = `${cat.items.length}개`;
-
       info.appendChild(handle);
-      info.appendChild(nameSpan);
-      info.appendChild(countSpan);
 
-      const delBtn = document.createElement('button');
-      delBtn.type = 'button';
-      delBtn.setAttribute('data-no-drag', 'true');
-      delBtn.setAttribute('aria-label', `${cat.name} 카테고리 삭제`);
-      delBtn.disabled = !canReorder;
-      delBtn.className =
-        !canReorder
-          ? 'w-7 h-7 rounded flex items-center justify-center text-light-outline opacity-40 cursor-not-allowed shrink-0'
-          : 'w-7 h-7 rounded flex items-center justify-center text-light-on-surface-variant hover:text-light-error hover:bg-light-surface-container transition-colors shrink-0';
-      delBtn.innerHTML = '<span class="material-symbols-outlined text-[16px]" aria-hidden="true">delete</span>';
-      delBtn.addEventListener('click', () => {
-        if (state.categories.length <= 1) return;
-        openConfirm({
-          title: '카테고리를 삭제할까요?',
-          message: `"${cat.name}" 카테고리와 포함된 항목(${cat.items.length}개)이 모두 삭제됩니다.`,
-          okLabel: '삭제',
-          onConfirm: () => {
-            const removedIds = new Set(cat.items.map((i) => i.id));
-            state.categories = state.categories.filter((c) => c.id !== cat.id);
-            state.rightItems = state.rightItems.filter((i) => !removedIds.has(i.id));
-            if (state.activeCategoryId === cat.id) state.activeCategoryId = state.categories[0].id;
-            if (state.settingsCategoryId === cat.id) state.settingsCategoryId = state.categories[0].id;
-            saveState();
-            renderHome();
-            renderSettingsPage();
+      const actions = document.createElement('div');
+      actions.className = 'flex items-center gap-1 shrink-0';
+
+      if (isEditing) {
+        const input = document.createElement('input');
+        input.type = 'text';
+        input.value = cat.name;
+        input.setAttribute('data-no-drag', 'true');
+        input.setAttribute('aria-label', `${cat.name} 새 카테고리 이름`);
+        input.className =
+          'flex-1 min-w-0 px-2.5 py-1 rounded border-[1.5px] border-light-primary bg-light-surface-container-lowest font-body text-body-md text-light-on-surface focus:outline-none focus:ring-0';
+
+        const commitEdit = () => {
+          const nextName = input.value.trim();
+          if (!nextName) {
+            showToast('카테고리 이름을 입력해주세요.');
+            input.focus();
+            return;
+          }
+          editingCategoryId = null;
+          if (nextName === cat.name) {
+            renderSettingsCategories();
+            return;
+          }
+          cat.name = nextName;
+          saveState();
+          renderHome();
+          renderSettingsPage();
+          showToast('카테고리 이름이 수정되었습니다.');
+        };
+
+        const cancelEdit = () => {
+          editingCategoryId = null;
+          renderSettingsCategories();
+        };
+
+        input.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            commitEdit();
+          } else if (e.key === 'Escape') {
+            e.preventDefault();
+            cancelEdit();
           }
         });
-      });
+
+        info.appendChild(input);
+        inputToFocus = input;
+
+        const saveBtn = document.createElement('button');
+        saveBtn.type = 'button';
+        saveBtn.setAttribute('data-no-drag', 'true');
+        saveBtn.setAttribute('aria-label', `${cat.name} 카테고리 이름 저장`);
+        saveBtn.className =
+          'px-2.5 h-7 rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container font-label text-label-sm transition-colors shrink-0';
+        saveBtn.textContent = '저장';
+        saveBtn.addEventListener('click', commitEdit);
+
+        const cancelBtn = document.createElement('button');
+        cancelBtn.type = 'button';
+        cancelBtn.setAttribute('data-no-drag', 'true');
+        cancelBtn.setAttribute('aria-label', '카테고리 이름 수정 취소');
+        cancelBtn.className =
+          'w-7 h-7 rounded flex items-center justify-center text-light-on-surface-variant hover:text-light-on-surface hover:bg-light-surface-container transition-colors shrink-0';
+        cancelBtn.innerHTML = '<span class="material-symbols-outlined text-[16px]" aria-hidden="true">close</span>';
+        cancelBtn.addEventListener('click', cancelEdit);
+
+        actions.appendChild(saveBtn);
+        actions.appendChild(cancelBtn);
+      } else {
+        const nameSpan = document.createElement('span');
+        nameSpan.className = 'font-body text-body-md text-light-on-surface truncate';
+        nameSpan.textContent = cat.name;
+
+        const countSpan = document.createElement('span');
+        countSpan.className = 'font-mono text-label-sm text-light-on-surface-variant tabular-nums shrink-0';
+        countSpan.textContent = `${cat.items.length}개`;
+
+        info.appendChild(nameSpan);
+        info.appendChild(countSpan);
+
+        const editBtn = document.createElement('button');
+        editBtn.type = 'button';
+        editBtn.setAttribute('data-no-drag', 'true');
+        editBtn.setAttribute('aria-label', `${cat.name} 카테고리 수정`);
+        editBtn.className =
+          'w-7 h-7 rounded flex items-center justify-center text-light-on-surface-variant hover:text-light-primary hover:bg-light-surface-container transition-colors shrink-0';
+        editBtn.innerHTML = '<span class="material-symbols-outlined text-[16px]" aria-hidden="true">edit</span>';
+        editBtn.addEventListener('click', () => {
+          editingCategoryId = cat.id;
+          renderSettingsCategories();
+        });
+
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.setAttribute('data-no-drag', 'true');
+        delBtn.setAttribute('aria-label', `${cat.name} 카테고리 삭제`);
+        delBtn.disabled = !canReorder;
+        delBtn.className =
+          !canReorder
+            ? 'w-7 h-7 rounded flex items-center justify-center text-light-outline opacity-40 cursor-not-allowed shrink-0'
+            : 'w-7 h-7 rounded flex items-center justify-center text-light-on-surface-variant hover:text-light-error hover:bg-light-surface-container transition-colors shrink-0';
+        delBtn.innerHTML = '<span class="material-symbols-outlined text-[16px]" aria-hidden="true">delete</span>';
+        delBtn.addEventListener('click', () => {
+          if (state.categories.length <= 1) return;
+          openConfirm({
+            title: '카테고리를 삭제할까요?',
+            message: `"${cat.name}" 카테고리와 포함된 항목(${cat.items.length}개)이 모두 삭제됩니다.`,
+            okLabel: '삭제',
+            onConfirm: () => {
+              const removedIds = new Set(cat.items.map((i) => i.id));
+              state.categories = state.categories.filter((c) => c.id !== cat.id);
+              state.rightItems = state.rightItems.filter((i) => !removedIds.has(i.id));
+              if (state.activeCategoryId === cat.id) state.activeCategoryId = state.categories[0].id;
+              if (state.settingsCategoryId === cat.id) state.settingsCategoryId = state.categories[0].id;
+              saveState();
+              renderHome();
+              renderSettingsPage();
+            }
+          });
+        });
+
+        actions.appendChild(editBtn);
+        actions.appendChild(delBtn);
+      }
 
       row.appendChild(info);
-      row.appendChild(delBtn);
+      row.appendChild(actions);
       settingsCatList.appendChild(row);
     });
+
+    if (inputToFocus) {
+      inputToFocus.focus();
+      inputToFocus.select();
+    }
   }
 
   function renderSettingsItems() {
