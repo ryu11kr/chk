@@ -81,7 +81,6 @@ export function createSettingsController({
     settingsCatList.innerHTML = '';
 
     const canReorder = state.categories.length > 1;
-    let inputToFocus = null;
 
     state.categories.forEach((cat) => {
       const isEditing = editingCategoryId === cat.id;
@@ -150,7 +149,6 @@ export function createSettingsController({
         });
 
         info.appendChild(input);
-        inputToFocus = input;
 
         const saveBtn = document.createElement('button');
         saveBtn.type = 'button';
@@ -237,11 +235,6 @@ export function createSettingsController({
       row.appendChild(actions);
       settingsCatList.appendChild(row);
     });
-
-    if (inputToFocus) {
-      inputToFocus.focus();
-      inputToFocus.select();
-    }
   }
 
   function renderSettingsItems() {
