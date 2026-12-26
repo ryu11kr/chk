@@ -1,10 +1,19 @@
 /**
  * 체크첩 — 상태 및 로컬 저장소 관리 모듈
- * - 최초 접속 시 기본 카테고리(장보기·여행·입원)만 제공하고, 챙길 목록과 달력 기록은 비워둠(전역 지침 3)
+ * - 최초 접속 시 기본 카테고리만 제공하고, 챙길 목록과 달력 기록은 비워둠(전역 지침 3)
+ * - 삭제 기록(tombstones) 및 타임스탬프 기반 클라우드 동기화 지원(전역 지침 11)
  */
 
+import {
+  restoreAuthSession,
+  isSignedIn,
+  getAuthSession,
+  pruneTombstones,
+  scheduleCloudPush,
+  markCloudDirty
+} from './cloud-sync.js';
+
 export const STORAGE_KEY = 'checkmate_mobile_state_v1';
-export const CLOUD_SYNC_PREFIX = 'checkmate_google_cloud_v1:';
 export const CATALOG_VERSION = 2;
 
 export function createDefaultCategories() {
@@ -247,20 +256,28 @@ export function createDefaultCategories() {
 
 export const state = {
   categories: createDefaultCategories(),
+  categoriesOrderUpdatedAt: 0,
   activeCategoryId: 'grocery',
+  activeCategoryUpdatedAt: 0,
   settingsCategoryId: 'grocery',
   rightItems: [],
+  rightItemsOrderUpdatedAt: 0,
+  rightItemsClearedAt: 0,
   historyByDate: {},
+  tombstones: {},
+  updatedAt: 0,
   googleAuth: {
     signedIn: false,
     email: '',
     autoSync: true,
-    lastSync: '방금 동기화됨'
+    lastSync: '동기화 대기'
   }
 };
 
-export function getCloudKey(email) {
-  return CLOUD_SYNC_PREFIX + String(email || '').trim().toLowerCase();
+let syncUiRefreshListener = null;
+
+export function setSyncUiRefreshListener(fn) {
+  syncUiRefreshListener = typeof fn === 'function' ? fn : null;
 }
 
 export function formatSyncTime(label) {
@@ -270,89 +287,81 @@ export function formatSyncTime(label) {
   return `${hh}:${mm} ${label || '동기화됨'}`;
 }
 
-export function pushToGoogleCloud(label) {
-  if (!state.googleAuth.signedIn || !state.googleAuth.email) return false;
-  try {
-    state.googleAuth.lastSync = formatSyncTime(label || '동기화됨');
-    localStorage.setItem(
-      getCloudKey(state.googleAuth.email),
-      JSON.stringify({
-        categories: state.categories,
-        activeCategoryId: state.activeCategoryId,
-        rightItems: state.rightItems,
-        historyByDate: state.historyByDate,
-        updatedAt: new Date().toISOString()
-      })
-    );
-    return true;
-  } catch {
-    return false;
+export function recordTombstone(key) {
+  if (!key) return;
+  state.tombstones = pruneTombstones({
+    ...state.tombstones,
+    [String(key)]: new Date().toISOString()
+  });
+}
+
+export function getCloudSnapshot() {
+  return {
+    categories: state.categories,
+    categoriesOrderUpdatedAt: state.categoriesOrderUpdatedAt || 0,
+    activeCategoryId: state.activeCategoryId,
+    activeCategoryUpdatedAt: state.activeCategoryUpdatedAt || 0,
+    rightItems: state.rightItems,
+    rightItemsOrderUpdatedAt: state.rightItemsOrderUpdatedAt || 0,
+    rightItemsClearedAt: state.rightItemsClearedAt || 0,
+    historyByDate: state.historyByDate,
+    tombstones: pruneTombstones(state.tombstones),
+    updatedAt: state.updatedAt || Date.now()
+  };
+}
+
+export function applyMergedCloudState(merged) {
+  if (!merged || typeof merged !== 'object') return;
+  if (Array.isArray(merged.categories) && merged.categories.length > 0) {
+    state.categories = merged.categories;
+  }
+  state.categoriesOrderUpdatedAt = Number(merged.categoriesOrderUpdatedAt || 0);
+  if (merged.activeCategoryId && state.categories.some((c) => c.id === merged.activeCategoryId)) {
+    state.activeCategoryId = merged.activeCategoryId;
+  } else {
+    state.activeCategoryId = state.categories[0]?.id || 'grocery';
+  }
+  state.activeCategoryUpdatedAt = Number(merged.activeCategoryUpdatedAt || 0);
+  if (!state.categories.some((c) => c.id === state.settingsCategoryId)) {
+    state.settingsCategoryId = state.activeCategoryId;
+  }
+  state.rightItems = Array.isArray(merged.rightItems) ? merged.rightItems : [];
+  state.rightItemsOrderUpdatedAt = Number(merged.rightItemsOrderUpdatedAt || 0);
+  state.rightItemsClearedAt = Number(merged.rightItemsClearedAt || 0);
+  state.historyByDate = merged.historyByDate && typeof merged.historyByDate === 'object' ? merged.historyByDate : {};
+  state.tombstones = pruneTombstones(merged.tombstones || {});
+  state.updatedAt = Number(merged.updatedAt || Date.now());
+  persistLocalState();
+}
+
+export function syncAuthStateFromSession() {
+  const session = restoreAuthSession();
+  if (session && session.email) {
+    state.googleAuth.signedIn = true;
+    state.googleAuth.email = session.email;
+  } else {
+    state.googleAuth.signedIn = false;
+    state.googleAuth.email = '';
   }
 }
 
-export function syncWithGoogleCloud(mergeFromCloud) {
-  if (!state.googleAuth.signedIn || !state.googleAuth.email) return false;
-  try {
-    const raw = localStorage.getItem(getCloudKey(state.googleAuth.email));
-    const cloud = raw ? JSON.parse(raw) : null;
-    if (mergeFromCloud && cloud && typeof cloud === 'object') {
-      if (Array.isArray(cloud.categories)) {
-        cloud.categories.forEach((cCat) => {
-          const localCat = state.categories.find(
-            (l) => l.id === cCat.id || l.name === cCat.name
-          );
-          if (!localCat) {
-            state.categories.push(JSON.parse(JSON.stringify(cCat)));
-          } else if (Array.isArray(cCat.items)) {
-            cCat.items.forEach((cItem) => {
-              if (!localCat.items.some((li) => li.id === cItem.id || li.text === cItem.text)) {
-                localCat.items.push(JSON.parse(JSON.stringify(cItem)));
-              }
-            });
-          }
-        });
-      }
-      if (Array.isArray(cloud.rightItems)) {
-        cloud.rightItems.forEach((cRight) => {
-          if (!state.rightItems.some((r) => r.id === cRight.id)) {
-            state.rightItems.push(JSON.parse(JSON.stringify(cRight)));
-          }
-        });
-      }
-      if (cloud.historyByDate && typeof cloud.historyByDate === 'object') {
-        Object.keys(cloud.historyByDate).forEach((dateKey) => {
-          const cList = Array.isArray(cloud.historyByDate[dateKey]) ? cloud.historyByDate[dateKey] : [];
-          if (!Array.isArray(state.historyByDate[dateKey])) {
-            state.historyByDate[dateKey] = JSON.parse(JSON.stringify(cList));
-          } else {
-            cList.forEach((cEntry) => {
-              if (!state.historyByDate[dateKey].some((le) => le.id === cEntry.id)) {
-                state.historyByDate[dateKey].push(JSON.parse(JSON.stringify(cEntry)));
-              }
-            });
-          }
-        });
-      }
-    }
-    pushToGoogleCloud('동기화 완료');
-    persistLocalState();
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-function persistLocalState() {
+export function persistLocalState() {
   try {
     localStorage.setItem(
       STORAGE_KEY,
       JSON.stringify({
         catalogVersion: CATALOG_VERSION,
         categories: state.categories,
+        categoriesOrderUpdatedAt: state.categoriesOrderUpdatedAt || 0,
         activeCategoryId: state.activeCategoryId,
+        activeCategoryUpdatedAt: state.activeCategoryUpdatedAt || 0,
         rightItems: state.rightItems,
+        rightItemsOrderUpdatedAt: state.rightItemsOrderUpdatedAt || 0,
+        rightItemsClearedAt: state.rightItemsClearedAt || 0,
         googleAuth: state.googleAuth,
-        historyByDate: state.historyByDate
+        historyByDate: state.historyByDate,
+        tombstones: pruneTombstones(state.tombstones),
+        updatedAt: state.updatedAt || Date.now()
       })
     );
   } catch {
@@ -363,12 +372,14 @@ function persistLocalState() {
 function mergeDefaultCatalogUpdates() {
   const defaults = createDefaultCategories();
   defaults.forEach((defCat) => {
+    if (state.tombstones && state.tombstones[`cat:${defCat.id}`]) return;
     const existingCat = state.categories.find((c) => c.id === defCat.id);
     if (!existingCat) {
       state.categories.push(defCat);
     } else if (Array.isArray(defCat.items)) {
       if (!Array.isArray(existingCat.items)) existingCat.items = [];
       defCat.items.forEach((defItem) => {
+        if (state.tombstones && state.tombstones[`item:${defCat.id}:${defItem.id}`]) return;
         const dup = existingCat.items.some(
           (item) => item.id === defItem.id || item.text === defItem.text
         );
@@ -380,63 +391,86 @@ function mergeDefaultCatalogUpdates() {
   });
 }
 
-export function saveState() {
-  if (state.googleAuth.signedIn && state.googleAuth.autoSync) {
-    pushToGoogleCloud('자동 동기화됨');
-  }
+export function saveState(options = {}) {
+  state.updatedAt = Date.now();
   persistLocalState();
+  if (options.skipCloud) return;
+  if (isSignedIn() && state.googleAuth.autoSync) {
+    scheduleCloudPush(getCloudSnapshot, (label) => {
+      state.googleAuth.lastSync = formatSyncTime(label);
+      persistLocalState();
+      if (syncUiRefreshListener) syncUiRefreshListener();
+    });
+  } else if (isSignedIn()) {
+    markCloudDirty();
+  }
 }
 
 export function loadState() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return;
-    const saved = JSON.parse(raw);
-    if (saved && Array.isArray(saved.categories) && saved.categories.length > 0) {
-      state.categories = saved.categories;
-      if ((Number(saved.catalogVersion) || 1) < CATALOG_VERSION) {
-        mergeDefaultCatalogUpdates();
-        persistLocalState();
-      }
-      if (saved.activeCategoryId && state.categories.some((c) => c.id === saved.activeCategoryId)) {
-        state.activeCategoryId = saved.activeCategoryId;
-      } else {
-        state.activeCategoryId = state.categories[0].id;
-      }
-      state.settingsCategoryId = state.activeCategoryId;
-      if (Array.isArray(saved.rightItems)) {
-        state.rightItems = saved.rightItems;
-      }
-      if (saved.googleAuth && typeof saved.googleAuth === 'object') {
-        state.googleAuth = Object.assign(state.googleAuth, saved.googleAuth);
-      }
-      if (saved.historyByDate && typeof saved.historyByDate === 'object') {
-        state.historyByDate = saved.historyByDate;
+    if (raw) {
+      const saved = JSON.parse(raw);
+      if (saved && Array.isArray(saved.categories) && saved.categories.length > 0) {
+        state.categories = saved.categories;
+        state.categoriesOrderUpdatedAt = Number(saved.categoriesOrderUpdatedAt || 0);
+        state.activeCategoryUpdatedAt = Number(saved.activeCategoryUpdatedAt || 0);
+        state.rightItemsOrderUpdatedAt = Number(saved.rightItemsOrderUpdatedAt || 0);
+        state.rightItemsClearedAt = Number(saved.rightItemsClearedAt || 0);
+        state.tombstones = pruneTombstones(saved.tombstones || {});
+        state.updatedAt = Number(saved.updatedAt || 0);
+
+        if ((Number(saved.catalogVersion) || 1) < CATALOG_VERSION) {
+          mergeDefaultCatalogUpdates();
+          persistLocalState();
+        }
+        if (saved.activeCategoryId && state.categories.some((c) => c.id === saved.activeCategoryId)) {
+          state.activeCategoryId = saved.activeCategoryId;
+        } else {
+          state.activeCategoryId = state.categories[0].id;
+        }
+        state.settingsCategoryId = state.activeCategoryId;
+        if (Array.isArray(saved.rightItems)) {
+          state.rightItems = saved.rightItems;
+        }
+        if (saved.googleAuth && typeof saved.googleAuth === 'object') {
+          state.googleAuth = Object.assign(state.googleAuth, saved.googleAuth);
+        }
+        if (saved.historyByDate && typeof saved.historyByDate === 'object') {
+          state.historyByDate = saved.historyByDate;
+        }
       }
     }
   } catch {
     /* ignore corrupt storage */
   }
+  syncAuthStateFromSession();
 }
 
 export function resetAllDeviceData() {
   try {
     localStorage.removeItem(STORAGE_KEY);
-    if (state.googleAuth.email) {
-      localStorage.removeItem(getCloudKey(state.googleAuth.email));
-    }
   } catch {
     /* ignore */
   }
   state.categories = createDefaultCategories();
+  state.categoriesOrderUpdatedAt = 0;
   state.activeCategoryId = state.categories[0].id;
+  state.activeCategoryUpdatedAt = 0;
   state.settingsCategoryId = state.categories[0].id;
   state.rightItems = [];
+  state.rightItemsOrderUpdatedAt = 0;
+  state.rightItemsClearedAt = 0;
   state.historyByDate = {};
-  state.googleAuth = {
-    signedIn: false,
-    email: '',
-    autoSync: true,
-    lastSync: '방금 동기화됨'
-  };
+  state.tombstones = {};
+  state.updatedAt = Date.now();
+  syncAuthStateFromSession();
+  if (!getAuthSession()) {
+    state.googleAuth = {
+      signedIn: false,
+      email: '',
+      autoSync: true,
+      lastSync: '동기화 대기'
+    };
+  }
 }

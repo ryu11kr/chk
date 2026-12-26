@@ -2,7 +2,7 @@
  * 체크첩 — 달력, 날짜별 히스토리 저장 모달, 저장된 목록 상세/수정 모듈
  */
 
-import { state, saveState } from './storage.js';
+import { state, saveState, recordTombstone } from './storage.js';
 
 export function createCalendarController({
   showPage,
@@ -318,6 +318,7 @@ export function createCalendarController({
           const entry = list.find((h) => h.id === entryId);
           if (entry) {
             entry.items = state.rightItems.map((i) => ({ text: i.text, checked: !!i.checked, ...(Number(i.count) > 0 ? { count: Number(i.count) } : {}) }));
+            entry.updatedAt = Date.now();
           }
           exitHistoryEditMode();
           saveState();
@@ -366,10 +367,13 @@ export function createCalendarController({
         if (!Array.isArray(state.historyByDate[saveCalSelectedKey])) {
           state.historyByDate[saveCalSelectedKey] = [];
         }
+        const nowMs = Date.now();
         state.historyByDate[saveCalSelectedKey].unshift({
-          id: `hist-${Date.now()}`,
+          id: `hist-${nowMs}`,
           title,
           savedAt: `${hh}:${mm}`,
+          createdAt: nowMs,
+          updatedAt: nowMs,
           items: state.rightItems.map((i) => ({ text: i.text, checked: !!i.checked, ...(Number(i.count) > 0 ? { count: Number(i.count) } : {}) }))
         });
 
@@ -432,6 +436,7 @@ export function createCalendarController({
           message: `"${entry.title}" 기록을 달력에서 삭제합니다.`,
           okLabel: '삭제',
           onConfirm: () => {
+            recordTombstone(`hist:${dateKey}:${entryId}`);
             state.historyByDate[dateKey] = list.filter((h) => h.id !== entryId);
             if (state.historyByDate[dateKey].length === 0) {
               delete state.historyByDate[dateKey];

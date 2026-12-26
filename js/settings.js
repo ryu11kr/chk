@@ -2,7 +2,23 @@
  * 체크첩 — 설정 페이지 (Google 로그인·동기화, 카테고리·항목 관리, 기기 데이터 초기화)
  */
 
-import { state, saveState, syncWithGoogleCloud, resetAllDeviceData, createDefaultCategories } from './storage.js';
+import {
+  state,
+  saveState,
+  resetAllDeviceData,
+  createDefaultCategories,
+  recordTombstone,
+  getCloudSnapshot,
+  applyMergedCloudState,
+  formatSyncTime,
+  syncAuthStateFromSession
+} from './storage.js';
+import {
+  startGoogleLogin,
+  signOutGoogle,
+  syncChecklistWithCloud,
+  deleteAllChecklistCloudData
+} from './cloud-sync.js';
 import { enableLongPressReorder } from './drag-reorder.js';
 
 export function createSettingsController({
@@ -111,6 +127,7 @@ export function createSettingsController({
             return;
           }
           cat.name = nextName;
+          cat.updatedAt = Date.now();
           saveState();
           renderHome();
           renderSettingsPage();
@@ -197,6 +214,10 @@ export function createSettingsController({
             okLabel: '삭제',
             onConfirm: () => {
               const removedIds = new Set(cat.items.map((i) => i.id));
+              recordTombstone(`cat:${cat.id}`);
+              removedIds.forEach((rid) => {
+                recordTombstone(`right:${rid}`);
+              });
               state.categories = state.categories.filter((c) => c.id !== cat.id);
               state.rightItems = state.rightItems.filter((i) => !removedIds.has(i.id));
               if (state.activeCategoryId === cat.id) state.activeCategoryId = state.categories[0].id;
@@ -296,9 +317,14 @@ export function createSettingsController({
             return;
           }
           editingItemId = null;
+          const nowMs = Date.now();
           item.text = nextText;
+          item.updatedAt = nowMs;
           state.rightItems.forEach((r) => {
-            if (r.id === item.id) r.text = nextText;
+            if (r.id === item.id) {
+              r.text = nextText;
+              r.updatedAt = nowMs;
+            }
           });
           saveState();
           renderHome();
@@ -370,6 +396,8 @@ export function createSettingsController({
             message: `"${item.text}" 항목을 목록에서 완전히 삭제합니다.`,
             okLabel: '삭제',
             onConfirm: () => {
+              recordTombstone(`item:${selectedCat.id}:${item.id}`);
+              recordTombstone(`right:${item.id}`);
               selectedCat.items = selectedCat.items.filter((i) => i.id !== item.id);
               state.rightItems = state.rightItems.filter((i) => i.id !== item.id);
               if (editingItemId === item.id) editingItemId = null;
@@ -402,7 +430,7 @@ export function createSettingsController({
   }
 
   function bindEvents() {
-    const googleForm = document.getElementById('settings-google-form');
+    const googleLoginBtn = document.getElementById('google-login-btn');
     const googleLogoutBtn = document.getElementById('google-logout-btn');
     const googleAutoSyncEl = document.getElementById('google-auto-sync');
     const googleSyncNowBtn = document.getElementById('google-sync-now-btn');
@@ -410,28 +438,22 @@ export function createSettingsController({
     const itemForm = document.getElementById('settings-item-form');
     const deviceResetBtn = document.getElementById('device-reset-btn');
 
-    if (googleForm) {
-      googleForm.addEventListener('submit', (e) => {
-        e.preventDefault();
-        const emailInput = document.getElementById('google-email-input');
-        if (!emailInput) return;
-        const rawInput = emailInput.value.trim().replace(/\s+/g, '');
-        if (!rawInput) return;
-        const email = rawInput.includes('@') ? rawInput : `${rawInput}@gmail.com`;
-        state.googleAuth.signedIn = true;
-        state.googleAuth.email = email;
-        syncWithGoogleCloud(true);
-        renderHome();
-        renderCalendar();
-        renderSettingsPage();
-        showToast(`${email} 계정과 동기화되었습니다.`);
+    if (googleLoginBtn) {
+      googleLoginBtn.addEventListener('click', async () => {
+        googleLoginBtn.disabled = true;
+        const res = await startGoogleLogin();
+        if (!res.ok) {
+          googleLoginBtn.disabled = false;
+          showToast(res.message || '로그인을 시작할 수 없습니다.');
+        }
       });
     }
 
     if (googleLogoutBtn) {
       googleLogoutBtn.addEventListener('click', () => {
-        state.googleAuth.signedIn = false;
-        saveState();
+        signOutGoogle();
+        syncAuthStateFromSession();
+        saveState({ skipCloud: true });
         renderSettingsGoogle();
         showToast('로그아웃되었습니다.');
       });
@@ -445,17 +467,34 @@ export function createSettingsController({
     }
 
     if (googleSyncNowBtn) {
-      googleSyncNowBtn.addEventListener('click', () => {
-        syncWithGoogleCloud(true);
+      googleSyncNowBtn.addEventListener('click', async () => {
+        const labelEl = document.getElementById('google-sync-now-label');
+        if (labelEl) labelEl.textContent = '동기화 중...';
+        googleSyncNowBtn.disabled = true;
+        const res = await syncChecklistWithCloud({
+          getLocalSnapshot: getCloudSnapshot,
+          applyMergedState: applyMergedCloudState,
+          force: true,
+          onStatusChange: (label) => {
+            state.googleAuth.lastSync = formatSyncTime(label);
+            saveState({ skipCloud: true });
+          }
+        });
+        googleSyncNowBtn.disabled = false;
         renderHome();
         renderCalendar();
         renderSettingsPage();
-        const labelEl = document.getElementById('google-sync-now-label');
-        if (labelEl) {
-          labelEl.textContent = '동기화 완료';
-          setTimeout(() => {
-            labelEl.textContent = '지금 동기화';
-          }, 1500);
+        if (res && res.ok) {
+          if (labelEl) {
+            labelEl.textContent = '동기화 완료';
+            setTimeout(() => {
+              labelEl.textContent = '지금 동기화';
+            }, 1500);
+          }
+          showToast('클라우드 동기화가 완료되었습니다.');
+        } else {
+          if (labelEl) labelEl.textContent = '지금 동기화';
+          showToast('동기화에 실패했습니다. 네트워크를 확인해 주세요.');
         }
       });
     }
@@ -467,9 +506,12 @@ export function createSettingsController({
         if (!input) return;
         const name = input.value.trim();
         if (!name) return;
-        const id = `cat-${Date.now()}`;
-        state.categories.push({ id, name, items: [] });
+        const nowMs = Date.now();
+        const id = `cat-${nowMs}`;
+        state.categories.push({ id, name, items: [], updatedAt: nowMs, itemsOrderUpdatedAt: nowMs });
+        state.categoriesOrderUpdatedAt = nowMs;
         state.activeCategoryId = id;
+        state.activeCategoryUpdatedAt = nowMs;
         state.settingsCategoryId = id;
         catForm.reset();
         saveState();
@@ -499,10 +541,11 @@ export function createSettingsController({
           let addedCount = 0;
           itemsToAdd.forEach((text, idx) => {
             if (!cat.items.some((existing) => existing.text === text)) {
-              cat.items.push({ id: `c-${nowBase}-${idx}`, text });
+              cat.items.push({ id: `c-${nowBase}-${idx}`, text, updatedAt: nowBase });
               addedCount += 1;
             }
           });
+          if (addedCount > 0) cat.itemsOrderUpdatedAt = nowBase;
           saveState();
           renderHome();
           renderSettingsPage();
@@ -547,6 +590,7 @@ export function createSettingsController({
             if (!seen.has(c.id)) reordered.push(c);
           });
           state.categories = reordered;
+          state.categoriesOrderUpdatedAt = Date.now();
           saveState();
           renderHome();
           renderSettingsPage();
@@ -628,18 +672,30 @@ export function createSettingsController({
         const action = selectedEl ? selectedEl.value : 'clear';
         const oldIds = new Set(cat.items.map((i) => i.id));
 
+        const nowMs = Date.now();
         if (action === 'reset') {
           const defaultCat = createDefaultCategories().find((d) => d.id === cat.id);
           if (!defaultCat) return;
-          cat.items = JSON.parse(JSON.stringify(defaultCat.items));
+          cat.items = JSON.parse(JSON.stringify(defaultCat.items)).map((it) => ({ ...it, updatedAt: nowMs }));
           const keptIds = new Set(cat.items.map((i) => i.id));
+          oldIds.forEach((oid) => {
+            if (!keptIds.has(oid)) {
+              recordTombstone(`item:${cat.id}:${oid}`);
+              recordTombstone(`right:${oid}`);
+            }
+          });
           state.rightItems = state.rightItems.filter((i) => !oldIds.has(i.id) || keptIds.has(i.id));
           showToast(`"${cat.name}" 항목이 기본 항목으로 초기화되었습니다.`);
         } else {
+          oldIds.forEach((oid) => {
+            recordTombstone(`item:${cat.id}:${oid}`);
+            recordTombstone(`right:${oid}`);
+          });
           cat.items = [];
           state.rightItems = state.rightItems.filter((i) => !oldIds.has(i.id));
           showToast(`"${cat.name}" 항목이 전체 삭제되었습니다.`);
         }
+        cat.itemsOrderUpdatedAt = nowMs;
 
         editingItemId = null;
         state.settingsCategoryId = cat.id;

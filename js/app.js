@@ -2,7 +2,22 @@
  * 체크첩 (chk.uxpwa.com) — 메인 엔트리 및 화면 오케스트레이터
  */
 
-import { state, loadState, saveState } from './storage.js';
+import {
+  state,
+  loadState,
+  saveState,
+  recordTombstone,
+  getCloudSnapshot,
+  applyMergedCloudState,
+  formatSyncTime,
+  setSyncUiRefreshListener
+} from './storage.js';
+import {
+  isSignedIn,
+  consumeJustSignedInFlag,
+  syncChecklistWithCloud,
+  shouldRunVisibilitySync
+} from './cloud-sync.js';
 import { createCalendarController } from './calendar.js';
 import { createSettingsController } from './settings.js';
 import { initAppUpdater } from './app-updater.js';
@@ -127,6 +142,7 @@ import { enableLongPressReorder } from './drag-reorder.js';
       btn.textContent = cat.name;
       btn.addEventListener('click', () => {
         state.activeCategoryId = cat.id;
+        state.activeCategoryUpdatedAt = Date.now();
         saveState();
         renderTabs();
         renderCatalog();
@@ -210,7 +226,9 @@ import { enableLongPressReorder } from './drag-reorder.js';
     setTimeout(() => {
       ghost.remove();
       if (!isAdded(item.id)) {
-        state.rightItems.push({ id: item.id, text: item.text, checked: false });
+        const nowMs = Date.now();
+        state.rightItems.push({ id: item.id, text: item.text, checked: false, updatedAt: nowMs });
+        state.rightItemsOrderUpdatedAt = nowMs;
         lastAddedRightItemId = item.id;
         saveState();
         renderCatalog();
@@ -263,6 +281,7 @@ import { enableLongPressReorder } from './drag-reorder.js';
       toggleBtn.className = 'flex-1 flex items-center justify-between gap-1.5 text-left cursor-pointer min-w-0';
       toggleBtn.addEventListener('click', () => {
         entry.checked = !entry.checked;
+        entry.updatedAt = Date.now();
         saveState();
         renderRight(null);
       });
@@ -292,6 +311,7 @@ import { enableLongPressReorder } from './drag-reorder.js';
         'w-6 h-6 rounded flex items-center justify-center text-light-on-surface-variant hover:text-light-error shrink-0';
       del.innerHTML = '<span class="material-symbols-outlined text-[15px]" aria-hidden="true">close</span>';
       del.addEventListener('click', () => {
+        recordTombstone(`right:${entry.id}`);
         state.rightItems = state.rightItems.filter((i) => i.id !== entry.id);
         if (lastAddedRightItemId === entry.id) lastAddedRightItemId = null;
         saveState();
@@ -412,6 +432,7 @@ import { enableLongPressReorder } from './drag-reorder.js';
       const cat = state.categories.find((c) => c.id === state.activeCategoryId);
       if (!cat) return;
       cat.items = reorderByIds(cat.items, orderedIds);
+      cat.itemsOrderUpdatedAt = Date.now();
       saveState();
       renderCatalog();
     }
@@ -463,6 +484,7 @@ import { enableLongPressReorder } from './drag-reorder.js';
       const entry = state.rightItems.find((i) => i.id === activeCountItemId);
       if (!entry) return;
       entry.count = 0;
+      entry.updatedAt = Date.now();
       saveState();
       syncItemCountModalValue();
       renderRight(null);
@@ -477,6 +499,7 @@ import { enableLongPressReorder } from './drag-reorder.js';
       if (!entry) return;
       const nextCount = Math.max(0, (Number(entry.count) || 0) + delta);
       entry.count = nextCount;
+      entry.updatedAt = Date.now();
       saveState();
       syncItemCountModalValue();
       renderRight(null);
@@ -583,7 +606,11 @@ import { enableLongPressReorder } from './drag-reorder.js';
         message: '오른쪽 챙길 목록에 담긴 항목을 모두 비웁니다.',
         okLabel: '초기화',
         onConfirm: () => {
+          const nowMs = Date.now();
+          state.rightItems.forEach((it) => recordTombstone(`right:${it.id}`));
           state.rightItems = [];
+          state.rightItemsClearedAt = nowMs;
+          state.rightItemsOrderUpdatedAt = nowMs;
           lastAddedRightItemId = null;
           saveState();
           renderCatalog();
@@ -634,10 +661,11 @@ import { enableLongPressReorder } from './drag-reorder.js';
         let lastId = null;
         itemsToAdd.forEach((text, idx) => {
           const newId = `once-${nowBase}-${idx}`;
-          state.rightItems.push({ id: newId, text, checked: false });
+          state.rightItems.push({ id: newId, text, checked: false, updatedAt: nowBase });
           lastId = newId;
           addedCount += 1;
         });
+        if (addedCount > 0) state.rightItemsOrderUpdatedAt = nowBase;
         if (lastId) lastAddedRightItemId = lastId;
         saveState();
         renderRight(lastId);
@@ -646,10 +674,11 @@ import { enableLongPressReorder } from './drag-reorder.js';
         if (cat) {
           itemsToAdd.forEach((text, idx) => {
             if (!cat.items.some((existing) => existing.text === text)) {
-              cat.items.push({ id: `c-${nowBase}-${idx}`, text });
+              cat.items.push({ id: `c-${nowBase}-${idx}`, text, updatedAt: nowBase });
               addedCount += 1;
             }
           });
+          if (addedCount > 0) cat.itemsOrderUpdatedAt = nowBase;
           saveState();
           renderCatalog();
         }
@@ -721,4 +750,45 @@ import { enableLongPressReorder } from './drag-reorder.js';
 
   initPwaGuide({ showToast, setModalVisible });
   initAppUpdater();
+
+  setSyncUiRefreshListener(() => {
+    if (currentPage === 'settings') settingsCtrl.renderSettingsPage();
+  });
+
+  async function runCloudSync(force = false, showSyncedToast = false) {
+    if (!isSignedIn()) return;
+    const res = await syncChecklistWithCloud({
+      getLocalSnapshot: getCloudSnapshot,
+      applyMergedState: applyMergedCloudState,
+      force,
+      onStatusChange: (label) => {
+        state.googleAuth.lastSync = formatSyncTime(label);
+        saveState({ skipCloud: true });
+      }
+    });
+    if (res && res.ok && !res.skipped) {
+      renderHome();
+      calendarCtrl.renderCalendar();
+      if (currentPage === 'settings') settingsCtrl.renderSettingsPage();
+      if (showSyncedToast && state.googleAuth.email) {
+        showToast(`${state.googleAuth.email} 계정과 동기화되었습니다.`);
+      }
+    }
+  }
+
+  const justSignedIn = consumeJustSignedInFlag();
+  if (isSignedIn()) {
+    runCloudSync(justSignedIn, justSignedIn);
+  }
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && isSignedIn() && shouldRunVisibilitySync()) {
+      runCloudSync(false, false);
+    }
+  });
+  window.addEventListener('pageshow', (e) => {
+    if (e.persisted && isSignedIn() && shouldRunVisibilitySync()) {
+      runCloudSync(false, false);
+    }
+  });
 })();

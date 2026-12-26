@@ -342,33 +342,18 @@
         <!-- Section 0: Google 로그인 및 동기화 -->
         <section class="flex flex-col gap-3">
           <div class="flex items-center justify-between">
-            <div class="flex items-center gap-2">
-              <h2 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Google 로그인 및 동기화</h2>
-              <!-- TODO: 클라우드 동기화 개발 완료 시 아래 배지 및 안내 박스 삭제 -->
-              <span data-design-text-token="label-sm" class="px-2 py-0.5 rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-sm">개발 예정</span>
-            </div>
+            <h2 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Google 로그인 및 동기화</h2>
             <span id="google-sync-badge" data-design-text-token="label-sm" class="px-2 py-0.5 rounded-full border border-light-outline-variant bg-light-surface-container text-light-on-surface-variant font-label text-label-sm">미연결</span>
           </div>
 
           <div class="p-3 lg:p-4 rounded border-[1.5px] border-light-outline-variant bg-light-surface-container-low flex flex-col gap-3">
-            <!-- TODO: 클라우드 동기화 개발 완료 시 아래 안내 문구 삭제 -->
-            <div class="px-3 py-2 rounded border border-light-secondary/30 bg-light-secondary-container/20 flex items-start gap-2">
-              <span class="material-symbols-outlined text-[18px] text-light-secondary shrink-0 mt-0.5" aria-hidden="true">info</span>
-              <p class="font-body text-body-md text-light-secondary text-pretty">Google 서버 클라우드 동기화는 아직 개발되지 않았습니다. 현재는 이 기기 내부 저장소에서만 동작합니다.</p>
-            </div>
-            <!-- Signed Out: Google Login Form -->
+            <!-- Signed Out: Google OAuth Login -->
             <div id="google-login-box" class="flex flex-col gap-2.5">
-              <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant text-pretty">Google 계정으로 로그인하면 커스텀 카테고리·항목과 달력에 저장된 체크리스트까지 이 기기에 계정별로 분리·동기화됩니다.</p>
-              <form id="settings-google-form" class="flex flex-col gap-2">
-                <div class="flex items-center rounded border-[1.5px] border-light-outline-variant bg-light-surface-container-lowest focus-within:border-light-primary overflow-hidden">
-                  <input id="google-email-input" type="text" inputmode="email" autocapitalize="none" autocomplete="username" required placeholder="지메일 아이디 (예: hong)" class="flex-1 min-w-0 px-3 py-2 border-0 bg-transparent font-body text-body-md text-light-on-surface focus:ring-0">
-                  <span data-design-text-token="body-md" class="pr-3 font-body text-body-md text-light-on-surface-variant shrink-0 select-none">@gmail.com</span>
-                </div>
-                <button type="submit" class="w-full py-2.5 px-3 rounded bg-light-primary text-light-on-primary font-label text-label-md flex items-center justify-center gap-1.5 hover:bg-light-primary-container transition-colors">
-                  <span class="material-symbols-outlined text-[18px]" aria-hidden="true">account_circle</span>
-                  <span data-design-text-token="label-md">Google 계정으로 로그인</span>
-                </button>
-              </form>
+              <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant text-pretty">Google 계정으로 로그인하면 카테고리·항목 순서와 달력에 저장된 체크리스트까지 클라우드에 동기화되어 다른 기기에서도 그대로 이어서 사용할 수 있습니다.</p>
+              <button id="google-login-btn" type="button" class="w-full py-2.5 px-3 rounded bg-light-primary text-light-on-primary font-label text-label-md flex items-center justify-center gap-1.5 hover:bg-light-primary-container transition-colors">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">account_circle</span>
+                <span data-design-text-token="label-md">Google 계정으로 로그인</span>
+              </button>
             </div>
 
             <!-- Signed In: Sync Controls -->
