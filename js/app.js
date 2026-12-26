@@ -416,40 +416,149 @@ import { enableLongPressReorder } from './drag-reorder.js';
     }
   });
 
-  enableLongPressReorder({
-    container: rightEl,
-    itemSelector: '[data-item-id]',
-    holdMs: 280,
-    onReorder: (orderedIds) => {
-      state.rightItems = reorderByIds(state.rightItems, orderedIds);
-      saveState();
-      renderRight(null);
-    }
-  });
+  // 챙길 목록 항목 길게 눌러 수량 조절 모달
+  const itemCountModal = document.getElementById('item-count-modal');
+  const itemCountTitleEl = document.getElementById('item-count-modal-title');
+  const itemCountValueEl = document.getElementById('item-count-value');
+  const closeItemCountModalBtn = document.getElementById('close-item-count-modal');
+  const itemCountDoneBtn = document.getElementById('item-count-done-btn');
+  const itemCountResetBtn = document.getElementById('item-count-reset-btn');
+  let activeCountItemId = null;
 
-  function getTargetRightItemForCount() {
-    if (state.rightItems.length === 0) return null;
-    if (lastAddedRightItemId) {
-      const found = state.rightItems.find((i) => i.id === lastAddedRightItemId);
-      if (found) return found;
-    }
-    return state.rightItems[state.rightItems.length - 1];
+  function syncItemCountModalValue() {
+    if (!itemCountValueEl) return;
+    const entry = state.rightItems.find((i) => i.id === activeCountItemId);
+    const count = entry ? Number(entry.count) || 0 : 0;
+    itemCountValueEl.textContent = `${count}개`;
   }
 
-  document.querySelectorAll('.quick-count-btn').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const delta = Number(btn.getAttribute('data-count-delta')) || 0;
-      if (!delta) return;
-      const target = getTargetRightItemForCount();
-      if (!target) {
-        showToast('챙길 목록에 항목을 먼저 담아주세요.');
-        return;
-      }
-      target.count = (Number(target.count) || 0) + delta;
+  function openItemCountModal(itemId) {
+    const entry = state.rightItems.find((i) => i.id === itemId);
+    if (!entry || !itemCountModal) return;
+    activeCountItemId = entry.id;
+    if (itemCountTitleEl) itemCountTitleEl.textContent = entry.text;
+    syncItemCountModalValue();
+    setModalVisible(itemCountModal, true);
+  }
+
+  function closeItemCountModal() {
+    activeCountItemId = null;
+    setModalVisible(itemCountModal, false);
+  }
+
+  if (closeItemCountModalBtn) {
+    closeItemCountModalBtn.addEventListener('click', closeItemCountModal);
+  }
+  if (itemCountDoneBtn) {
+    itemCountDoneBtn.addEventListener('click', closeItemCountModal);
+  }
+  if (itemCountModal) {
+    itemCountModal.addEventListener('click', (e) => {
+      if (e.target === itemCountModal) closeItemCountModal();
+    });
+  }
+  if (itemCountResetBtn) {
+    itemCountResetBtn.addEventListener('click', () => {
+      const entry = state.rightItems.find((i) => i.id === activeCountItemId);
+      if (!entry) return;
+      entry.count = 0;
       saveState();
+      syncItemCountModalValue();
+      renderRight(null);
+    });
+  }
+
+  document.querySelectorAll('.item-count-delta-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const delta = Number(btn.getAttribute('data-item-count-delta')) || 0;
+      if (!delta) return;
+      const entry = state.rightItems.find((i) => i.id === activeCountItemId);
+      if (!entry) return;
+      const nextCount = Math.max(0, (Number(entry.count) || 0) + delta);
+      entry.count = nextCount;
+      saveState();
+      syncItemCountModalValue();
       renderRight(null);
     });
   });
+
+  if (rightEl) {
+    let holdTimer = null;
+    let activePointerId = null;
+    let startX = 0;
+    let startY = 0;
+    let suppressClickUntil = 0;
+
+    const clearHold = () => {
+      if (holdTimer) {
+        clearTimeout(holdTimer);
+        holdTimer = null;
+      }
+      activePointerId = null;
+    };
+
+    rightEl.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      if (e.target.closest('[data-no-drag]')) return;
+      const itemEl = e.target.closest('[data-item-id]');
+      if (!itemEl || !rightEl.contains(itemEl)) return;
+      const itemId = itemEl.getAttribute('data-item-id');
+      if (!itemId) return;
+
+      clearHold();
+      activePointerId = e.pointerId;
+      startX = e.clientX;
+      startY = e.clientY;
+
+      holdTimer = setTimeout(() => {
+        holdTimer = null;
+        activePointerId = null;
+        suppressClickUntil = Date.now() + 450;
+        if (navigator.vibrate) {
+          try {
+            navigator.vibrate(15);
+          } catch (_) {}
+        }
+        openItemCountModal(itemId);
+      }, 300);
+    });
+
+    window.addEventListener('pointermove', (e) => {
+      if (activePointerId === null || e.pointerId !== activePointerId) return;
+      if (Math.abs(e.clientX - startX) > 8 || Math.abs(e.clientY - startY) > 8) {
+        clearHold();
+      }
+    });
+
+    window.addEventListener('pointerup', (e) => {
+      if (activePointerId !== null && e.pointerId === activePointerId) {
+        clearHold();
+      }
+    });
+
+    window.addEventListener('pointercancel', (e) => {
+      if (activePointerId !== null && e.pointerId === activePointerId) {
+        clearHold();
+      }
+    });
+
+    rightEl.addEventListener(
+      'click',
+      (e) => {
+        if (Date.now() < suppressClickUntil) {
+          e.preventDefault();
+          e.stopPropagation();
+        }
+      },
+      true
+    );
+
+    rightEl.addEventListener('contextmenu', (e) => {
+      if (activePointerId !== null || Date.now() < suppressClickUntil) {
+        e.preventDefault();
+      }
+    });
+  }
 
   // 초기화 버튼
   const resetBtn = document.getElementById('mobile-reset-btn');

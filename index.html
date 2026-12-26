@@ -258,16 +258,7 @@
         <div id="mobile-category-tabs" class="category-scrollbar lg:hidden flex items-center gap-1.5 overflow-x-auto pt-0.5 pb-1 whitespace-nowrap" role="tablist" aria-label="카테고리 선택">
           <!-- Rendered by JS -->
         </div>
-        <div class="lg:hidden flex items-center justify-between gap-2 pb-1">
-          <p class="font-label text-label-sm text-light-on-surface-variant truncate">항목 길게 눌러 순서 변경</p>
-          <div class="flex items-center gap-1 shrink-0" role="group" aria-label="마지막 항목 수량 누적">
-            <button type="button" data-count-delta="1" class="quick-count-btn px-1.5 py-0.5 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:border-light-primary hover:text-light-primary font-mono text-label-sm tabular-nums transition-colors">1개</button>
-            <button type="button" data-count-delta="5" class="quick-count-btn px-1.5 py-0.5 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:border-light-primary hover:text-light-primary font-mono text-label-sm tabular-nums transition-colors">5개</button>
-            <button type="button" data-count-delta="10" class="quick-count-btn px-1.5 py-0.5 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:border-light-primary hover:text-light-primary font-mono text-label-sm tabular-nums transition-colors">10개</button>
-            <button type="button" data-count-delta="50" class="quick-count-btn px-1.5 py-0.5 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:border-light-primary hover:text-light-primary font-mono text-label-sm tabular-nums transition-colors">50개</button>
-            <button type="button" data-count-delta="100" class="quick-count-btn px-1.5 py-0.5 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:border-light-primary hover:text-light-primary font-mono text-label-sm tabular-nums transition-colors">100개</button>
-          </div>
-        </div>
+        <p class="lg:hidden font-label text-label-sm text-light-on-surface-variant pb-1 truncate">항목 길게 눌러 순서 변경</p>
       </header>
 
       <!-- History Edit Mode Banner -->
@@ -296,16 +287,7 @@
           <div id="desktop-category-tabs" class="hidden lg:flex flex-wrap items-center gap-2" role="tablist" aria-label="데스크톱 카테고리 선택">
             <!-- Rendered by JS -->
           </div>
-          <div class="hidden lg:flex items-center justify-between gap-2">
-            <p class="font-label text-label-sm text-light-on-surface-variant truncate">항목 길게 눌러 순서 변경</p>
-            <div class="flex items-center gap-1 shrink-0" role="group" aria-label="마지막 항목 수량 누적">
-              <button type="button" data-count-delta="1" class="quick-count-btn px-2 py-0.5 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:border-light-primary hover:text-light-primary font-mono text-label-sm tabular-nums transition-colors">1개</button>
-              <button type="button" data-count-delta="5" class="quick-count-btn px-2 py-0.5 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:border-light-primary hover:text-light-primary font-mono text-label-sm tabular-nums transition-colors">5개</button>
-              <button type="button" data-count-delta="10" class="quick-count-btn px-2 py-0.5 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:border-light-primary hover:text-light-primary font-mono text-label-sm tabular-nums transition-colors">10개</button>
-              <button type="button" data-count-delta="50" class="quick-count-btn px-2 py-0.5 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:border-light-primary hover:text-light-primary font-mono text-label-sm tabular-nums transition-colors">50개</button>
-              <button type="button" data-count-delta="100" class="quick-count-btn px-2 py-0.5 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:border-light-primary hover:text-light-primary font-mono text-label-sm tabular-nums transition-colors">100개</button>
-            </div>
-          </div>
+          <p class="hidden lg:block font-label text-label-sm text-light-on-surface-variant truncate">항목 길게 눌러 순서 변경</p>
 
           <div id="mobile-catalog-list" class="flex-1 min-h-0 flex flex-col gap-1.5 lg:gap-2.5 overflow-y-auto pr-0.5">
             <!-- Rendered by JS -->
@@ -724,6 +706,45 @@
 
         <button type="submit" class="w-full py-2.5 rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container transition-colors">저장</button>
       </form>
+    </div>
+  </div>
+
+  <!-- Item Count Modal: 챙길 목록 항목 수량 조절 -->
+  <div id="item-count-modal" hidden class="modal-backdrop app-dialog-layer fixed inset-0 bg-light-on-surface/40 flex items-center justify-center p-4">
+    <div role="dialog" aria-modal="true" aria-labelledby="item-count-modal-title" class="w-full max-w-sm bg-light-surface-container-lowest border-[1.5px] border-light-outline rounded p-5 flex flex-col gap-4">
+      <header class="flex items-center justify-between gap-2">
+        <h2 id="item-count-modal-title" data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface truncate">수량 조절</h2>
+        <button id="close-item-count-modal" type="button" aria-label="닫기" class="w-8 h-8 rounded flex items-center justify-center text-light-on-surface-variant hover:bg-light-surface-container shrink-0">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
+        </button>
+      </header>
+
+      <div class="px-3.5 py-3 rounded border-[1.5px] border-light-outline-variant bg-light-surface-container-low flex items-center justify-between gap-2">
+        <div class="flex items-baseline gap-2">
+          <span class="font-label text-label-md text-light-on-surface-variant">현재 수량</span>
+          <span id="item-count-value" class="font-mono text-headline-md text-light-primary font-semibold tabular-nums">0개</span>
+        </div>
+        <button id="item-count-reset-btn" type="button" class="px-2.5 py-1 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface-variant hover:border-light-error hover:text-light-error font-label text-label-sm transition-colors">초기화</button>
+      </div>
+
+      <div class="flex flex-col gap-2">
+        <div class="grid grid-cols-5 gap-1.5" role="group" aria-label="수량 더하기">
+          <button type="button" data-item-count-delta="1" class="item-count-delta-btn py-2 rounded border-[1.5px] border-light-primary bg-light-surface-variant text-light-primary hover:bg-light-primary hover:text-light-on-primary font-mono text-label-md tabular-nums transition-colors">+1</button>
+          <button type="button" data-item-count-delta="5" class="item-count-delta-btn py-2 rounded border-[1.5px] border-light-primary bg-light-surface-variant text-light-primary hover:bg-light-primary hover:text-light-on-primary font-mono text-label-md tabular-nums transition-colors">+5</button>
+          <button type="button" data-item-count-delta="10" class="item-count-delta-btn py-2 rounded border-[1.5px] border-light-primary bg-light-surface-variant text-light-primary hover:bg-light-primary hover:text-light-on-primary font-mono text-label-md tabular-nums transition-colors">+10</button>
+          <button type="button" data-item-count-delta="50" class="item-count-delta-btn py-2 rounded border-[1.5px] border-light-primary bg-light-surface-variant text-light-primary hover:bg-light-primary hover:text-light-on-primary font-mono text-label-md tabular-nums transition-colors">+50</button>
+          <button type="button" data-item-count-delta="100" class="item-count-delta-btn py-2 rounded border-[1.5px] border-light-primary bg-light-surface-variant text-light-primary hover:bg-light-primary hover:text-light-on-primary font-mono text-label-md tabular-nums transition-colors">+100</button>
+        </div>
+        <div class="grid grid-cols-5 gap-1.5" role="group" aria-label="수량 빼기">
+          <button type="button" data-item-count-delta="-1" class="item-count-delta-btn py-2 rounded border-[1.5px] border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:border-light-error hover:text-light-error font-mono text-label-md tabular-nums transition-colors">-1</button>
+          <button type="button" data-item-count-delta="-5" class="item-count-delta-btn py-2 rounded border-[1.5px] border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:border-light-error hover:text-light-error font-mono text-label-md tabular-nums transition-colors">-5</button>
+          <button type="button" data-item-count-delta="-10" class="item-count-delta-btn py-2 rounded border-[1.5px] border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:border-light-error hover:text-light-error font-mono text-label-md tabular-nums transition-colors">-10</button>
+          <button type="button" data-item-count-delta="-50" class="item-count-delta-btn py-2 rounded border-[1.5px] border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:border-light-error hover:text-light-error font-mono text-label-md tabular-nums transition-colors">-50</button>
+          <button type="button" data-item-count-delta="-100" class="item-count-delta-btn py-2 rounded border-[1.5px] border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:border-light-error hover:text-light-error font-mono text-label-md tabular-nums transition-colors">-100</button>
+        </div>
+      </div>
+
+      <button id="item-count-done-btn" type="button" class="w-full py-2.5 rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container transition-colors">확인</button>
     </div>
   </div>
 
