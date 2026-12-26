@@ -22,6 +22,7 @@ import { createCalendarController } from './calendar.js';
 import { createSettingsController } from './settings.js';
 import { initAppUpdater } from './app-updater.js';
 import { initPwaGuide } from './pwa-guide.js';
+import { initInAppEscape } from './inapp-escape.js';
 import { enableLongPressReorder } from './drag-reorder.js';
 
 (function () {
@@ -748,6 +749,7 @@ import { enableLongPressReorder } from './drag-reorder.js';
     showPage('calendar', false);
   }
 
+  initInAppEscape({ showToast });
   initPwaGuide({ showToast, setModalVisible });
   initAppUpdater();
 
