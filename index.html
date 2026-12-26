@@ -258,7 +258,14 @@
         <div id="mobile-category-tabs" class="category-scrollbar lg:hidden flex items-center gap-1.5 overflow-x-auto pt-0.5 pb-1 whitespace-nowrap" role="tablist" aria-label="카테고리 선택">
           <!-- Rendered by JS -->
         </div>
-        <p class="lg:hidden font-label text-label-sm text-light-on-surface-variant pb-1 truncate">항목을 길게 눌러 드래그하면 순서를 바꿀 수 있습니다.</p>
+        <div class="lg:hidden flex items-center justify-between gap-2 pb-1">
+          <p class="font-label text-label-sm text-light-on-surface-variant truncate">길게 눌러 순서 변경</p>
+          <div class="flex items-center gap-1 shrink-0" role="group" aria-label="마지막 항목 수량 누적">
+            <button type="button" data-count-delta="1" class="quick-count-btn px-2 py-0.5 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:border-light-primary hover:text-light-primary font-mono text-label-sm tabular-nums transition-colors">1개</button>
+            <button type="button" data-count-delta="10" class="quick-count-btn px-2 py-0.5 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:border-light-primary hover:text-light-primary font-mono text-label-sm tabular-nums transition-colors">10개</button>
+            <button type="button" data-count-delta="100" class="quick-count-btn px-2 py-0.5 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:border-light-primary hover:text-light-primary font-mono text-label-sm tabular-nums transition-colors">100개</button>
+          </div>
+        </div>
       </header>
 
       <!-- History Edit Mode Banner -->
@@ -287,7 +294,14 @@
           <div id="desktop-category-tabs" class="hidden lg:flex flex-wrap items-center gap-2" role="tablist" aria-label="데스크톱 카테고리 선택">
             <!-- Rendered by JS -->
           </div>
-          <p class="hidden lg:block font-label text-label-sm text-light-on-surface-variant">항목을 길게 눌러 드래그하면 순서를 바꿀 수 있습니다.</p>
+          <div class="hidden lg:flex items-center justify-between gap-2">
+            <p class="font-label text-label-sm text-light-on-surface-variant truncate">길게 눌러 순서 변경</p>
+            <div class="flex items-center gap-1 shrink-0" role="group" aria-label="마지막 항목 수량 누적">
+              <button type="button" data-count-delta="1" class="quick-count-btn px-2 py-0.5 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:border-light-primary hover:text-light-primary font-mono text-label-sm tabular-nums transition-colors">1개</button>
+              <button type="button" data-count-delta="10" class="quick-count-btn px-2 py-0.5 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:border-light-primary hover:text-light-primary font-mono text-label-sm tabular-nums transition-colors">10개</button>
+              <button type="button" data-count-delta="100" class="quick-count-btn px-2 py-0.5 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:border-light-primary hover:text-light-primary font-mono text-label-sm tabular-nums transition-colors">100개</button>
+            </div>
+          </div>
 
           <div id="mobile-catalog-list" class="flex-1 min-h-0 flex flex-col gap-1.5 lg:gap-2.5 overflow-y-auto pr-0.5">
             <!-- Rendered by JS -->

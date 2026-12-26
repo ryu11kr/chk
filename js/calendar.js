@@ -212,7 +212,7 @@ export function createCalendarController({
       txt.className = it.checked
         ? 'font-body text-body-md text-light-primary font-medium line-through'
         : 'font-body text-body-md text-light-on-surface';
-      txt.textContent = it.text;
+      txt.textContent = Number(it.count) > 0 ? `${it.text} (${it.count}개)` : it.text;
       row.appendChild(txt);
 
       if (it.checked) {
@@ -317,7 +317,7 @@ export function createCalendarController({
           const list = state.historyByDate[dateKey] || [];
           const entry = list.find((h) => h.id === entryId);
           if (entry) {
-            entry.items = state.rightItems.map((i) => ({ text: i.text, checked: !!i.checked }));
+            entry.items = state.rightItems.map((i) => ({ text: i.text, checked: !!i.checked, ...(Number(i.count) > 0 ? { count: Number(i.count) } : {}) }));
           }
           exitHistoryEditMode();
           saveState();
@@ -370,7 +370,7 @@ export function createCalendarController({
           id: `hist-${Date.now()}`,
           title,
           savedAt: `${hh}:${mm}`,
-          items: state.rightItems.map((i) => ({ text: i.text, checked: !!i.checked }))
+          items: state.rightItems.map((i) => ({ text: i.text, checked: !!i.checked, ...(Number(i.count) > 0 ? { count: Number(i.count) } : {}) }))
         });
 
         calYear = yNum;
@@ -405,7 +405,8 @@ export function createCalendarController({
           return {
             id: match ? match.id : `hist-item-${idx}-${Date.now()}`,
             text: it.text,
-            checked: !!it.checked
+            checked: !!it.checked,
+            ...(Number(it.count) > 0 ? { count: Number(it.count) } : {})
           };
         });
 

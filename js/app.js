@@ -59,6 +59,7 @@ import { enableLongPressReorder } from './drag-reorder.js';
   let toastTimer = null;
   let currentPage = 'home';
   let savedHomeScrollY = 0;
+  let lastAddedRightItemId = null;
 
   function syncModalScrollLock() {
     const openModals = document.querySelectorAll('.modal-backdrop:not([hidden])');
@@ -210,6 +211,7 @@ import { enableLongPressReorder } from './drag-reorder.js';
       ghost.remove();
       if (!isAdded(item.id)) {
         state.rightItems.push({ id: item.id, text: item.text, checked: false });
+        lastAddedRightItemId = item.id;
         saveState();
         renderCatalog();
         renderRight(item.id);
@@ -229,6 +231,10 @@ import { enableLongPressReorder } from './drag-reorder.js';
     if (pctEl) pctEl.textContent = `${pct}%`;
     if (ratioEl) ratioEl.textContent = `${done}/${total}`;
     if (barEl) barEl.style.width = `${pct}%`;
+
+    document.querySelectorAll('.quick-count-btn').forEach((btn) => {
+      btn.classList.toggle('opacity-50', total === 0);
+    });
 
     if (!rightEl || !emptyEl) return;
 
@@ -254,7 +260,7 @@ import { enableLongPressReorder } from './drag-reorder.js';
       const toggleBtn = document.createElement('button');
       toggleBtn.type = 'button';
       toggleBtn.setAttribute('aria-pressed', entry.checked ? 'true' : 'false');
-      toggleBtn.className = 'flex-1 text-left cursor-pointer min-w-0';
+      toggleBtn.className = 'flex-1 flex items-center justify-between gap-1.5 text-left cursor-pointer min-w-0';
       toggleBtn.addEventListener('click', () => {
         entry.checked = !entry.checked;
         saveState();
@@ -264,11 +270,19 @@ import { enableLongPressReorder } from './drag-reorder.js';
       const textSpan = document.createElement('span');
       textSpan.setAttribute('data-design-text-token', 'body-md');
       textSpan.className = entry.checked
-        ? 'font-body text-body-md text-light-primary font-medium line-through leading-snug break-keep'
-        : 'font-body text-body-md text-light-on-surface leading-snug break-keep';
+        ? 'font-body text-body-md text-light-primary font-medium line-through leading-snug break-keep min-w-0'
+        : 'font-body text-body-md text-light-on-surface leading-snug break-keep min-w-0';
       textSpan.textContent = entry.text;
 
       toggleBtn.appendChild(textSpan);
+
+      if (Number(entry.count) > 0) {
+        const countBadge = document.createElement('span');
+        countBadge.className =
+          'px-1.5 py-0.5 rounded bg-light-primary/10 text-light-primary font-mono text-label-sm tabular-nums shrink-0';
+        countBadge.textContent = `${entry.count}개`;
+        toggleBtn.appendChild(countBadge);
+      }
 
       const del = document.createElement('button');
       del.type = 'button';
@@ -279,6 +293,7 @@ import { enableLongPressReorder } from './drag-reorder.js';
       del.innerHTML = '<span class="material-symbols-outlined text-[15px]" aria-hidden="true">close</span>';
       del.addEventListener('click', () => {
         state.rightItems = state.rightItems.filter((i) => i.id !== entry.id);
+        if (lastAddedRightItemId === entry.id) lastAddedRightItemId = null;
         saveState();
         renderCatalog();
         renderRight(null);
@@ -412,6 +427,30 @@ import { enableLongPressReorder } from './drag-reorder.js';
     }
   });
 
+  function getTargetRightItemForCount() {
+    if (state.rightItems.length === 0) return null;
+    if (lastAddedRightItemId) {
+      const found = state.rightItems.find((i) => i.id === lastAddedRightItemId);
+      if (found) return found;
+    }
+    return state.rightItems[state.rightItems.length - 1];
+  }
+
+  document.querySelectorAll('.quick-count-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const delta = Number(btn.getAttribute('data-count-delta')) || 0;
+      if (!delta) return;
+      const target = getTargetRightItemForCount();
+      if (!target) {
+        showToast('챙길 목록에 항목을 먼저 담아주세요.');
+        return;
+      }
+      target.count = (Number(target.count) || 0) + delta;
+      saveState();
+      renderRight(null);
+    });
+  });
+
   // 초기화 버튼
   const resetBtn = document.getElementById('mobile-reset-btn');
   if (resetBtn) {
@@ -423,6 +462,7 @@ import { enableLongPressReorder } from './drag-reorder.js';
         okLabel: '초기화',
         onConfirm: () => {
           state.rightItems = [];
+          lastAddedRightItemId = null;
           saveState();
           renderCatalog();
           renderRight(null);
@@ -476,6 +516,7 @@ import { enableLongPressReorder } from './drag-reorder.js';
           lastId = newId;
           addedCount += 1;
         });
+        if (lastId) lastAddedRightItemId = lastId;
         saveState();
         renderRight(lastId);
       } else {
