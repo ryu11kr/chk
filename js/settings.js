@@ -15,6 +15,7 @@ export function createSettingsController({
   const settingsCatTabs = document.getElementById('settings-cat-tabs');
   const settingsItemList = document.getElementById('settings-item-list');
   let editingCategoryId = null;
+  let editingItemId = null;
 
   function renderSettingsGoogle() {
     const badge = document.getElementById('google-sync-badge');
@@ -240,6 +241,7 @@ export function createSettingsController({
       tab.textContent = cat.name;
       tab.addEventListener('click', () => {
         state.settingsCategoryId = cat.id;
+        editingItemId = null;
         renderSettingsItems();
       });
       settingsCatTabs.appendChild(tab);
@@ -255,40 +257,140 @@ export function createSettingsController({
       return;
     }
 
+    let itemInputToFocus = null;
+
     selectedCat.items.forEach((item) => {
+      const isEditing = editingItemId === item.id;
       const row = document.createElement('div');
       row.className =
         'flex items-center justify-between gap-2 px-3 py-1.5 rounded border-[1.5px] border-light-outline-variant bg-light-surface-container-lowest';
 
-      const textSpan = document.createElement('span');
-      textSpan.className = 'font-body text-body-md text-light-on-surface truncate';
-      textSpan.textContent = item.text;
+      const actions = document.createElement('div');
+      actions.className = 'flex items-center gap-1 shrink-0';
 
-      const delBtn = document.createElement('button');
-      delBtn.type = 'button';
-      delBtn.setAttribute('aria-label', `${item.text} 항목 삭제`);
-      delBtn.className =
-        'w-7 h-7 rounded flex items-center justify-center text-light-on-surface-variant hover:text-light-error hover:bg-light-surface-container transition-colors shrink-0';
-      delBtn.innerHTML = '<span class="material-symbols-outlined text-[16px]" aria-hidden="true">close</span>';
-      delBtn.addEventListener('click', () => {
-        openConfirm({
-          title: '항목을 삭제할까요?',
-          message: `"${item.text}" 항목을 목록에서 완전히 삭제합니다.`,
-          okLabel: '삭제',
-          onConfirm: () => {
-            selectedCat.items = selectedCat.items.filter((i) => i.id !== item.id);
-            state.rightItems = state.rightItems.filter((i) => i.id !== item.id);
-            saveState();
-            renderHome();
-            renderSettingsPage();
+      if (isEditing) {
+        const input = document.createElement('input');
+        input.type = 'text';
+        input.value = item.text;
+        input.setAttribute('aria-label', `${item.text} 새 항목 이름`);
+        input.className =
+          'flex-1 min-w-0 px-2.5 py-1 rounded border-[1.5px] border-light-primary bg-light-surface-container-lowest font-body text-body-md text-light-on-surface focus:outline-none focus:ring-0';
+
+        const commitEdit = () => {
+          const nextText = input.value.trim();
+          if (!nextText) {
+            showToast('항목 이름을 입력해주세요.');
+            input.focus();
+            return;
+          }
+          if (nextText === item.text) {
+            editingItemId = null;
+            renderSettingsItems();
+            return;
+          }
+          if (selectedCat.items.some((existing) => existing.id !== item.id && existing.text === nextText)) {
+            showToast('이미 등록된 항목입니다.');
+            input.focus();
+            return;
+          }
+          editingItemId = null;
+          item.text = nextText;
+          state.rightItems.forEach((r) => {
+            if (r.id === item.id) r.text = nextText;
+          });
+          saveState();
+          renderHome();
+          renderSettingsPage();
+          showToast('항목 이름이 수정되었습니다.');
+        };
+
+        const cancelEdit = () => {
+          editingItemId = null;
+          renderSettingsItems();
+        };
+
+        input.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            commitEdit();
+          } else if (e.key === 'Escape') {
+            e.preventDefault();
+            cancelEdit();
           }
         });
-      });
 
-      row.appendChild(textSpan);
-      row.appendChild(delBtn);
+        row.appendChild(input);
+        itemInputToFocus = input;
+
+        const saveBtn = document.createElement('button');
+        saveBtn.type = 'button';
+        saveBtn.setAttribute('aria-label', `${item.text} 항목 저장`);
+        saveBtn.className =
+          'px-2.5 h-7 rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container font-label text-label-sm transition-colors shrink-0';
+        saveBtn.textContent = '저장';
+        saveBtn.addEventListener('click', commitEdit);
+
+        const cancelBtn = document.createElement('button');
+        cancelBtn.type = 'button';
+        cancelBtn.setAttribute('aria-label', '항목 수정 취소');
+        cancelBtn.className =
+          'w-7 h-7 rounded flex items-center justify-center text-light-on-surface-variant hover:text-light-on-surface hover:bg-light-surface-container transition-colors shrink-0';
+        cancelBtn.innerHTML = '<span class="material-symbols-outlined text-[16px]" aria-hidden="true">close</span>';
+        cancelBtn.addEventListener('click', cancelEdit);
+
+        actions.appendChild(saveBtn);
+        actions.appendChild(cancelBtn);
+      } else {
+        const textSpan = document.createElement('span');
+        textSpan.className = 'font-body text-body-md text-light-on-surface truncate min-w-0';
+        textSpan.textContent = item.text;
+
+        const editBtn = document.createElement('button');
+        editBtn.type = 'button';
+        editBtn.setAttribute('aria-label', `${item.text} 항목 수정`);
+        editBtn.className =
+          'w-7 h-7 rounded flex items-center justify-center text-light-on-surface-variant hover:text-light-primary hover:bg-light-surface-container transition-colors shrink-0';
+        editBtn.innerHTML = '<span class="material-symbols-outlined text-[16px]" aria-hidden="true">edit</span>';
+        editBtn.addEventListener('click', () => {
+          editingItemId = item.id;
+          renderSettingsItems();
+        });
+
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.setAttribute('aria-label', `${item.text} 항목 삭제`);
+        delBtn.className =
+          'w-7 h-7 rounded flex items-center justify-center text-light-on-surface-variant hover:text-light-error hover:bg-light-surface-container transition-colors shrink-0';
+        delBtn.innerHTML = '<span class="material-symbols-outlined text-[16px]" aria-hidden="true">delete</span>';
+        delBtn.addEventListener('click', () => {
+          openConfirm({
+            title: '항목을 삭제할까요?',
+            message: `"${item.text}" 항목을 목록에서 완전히 삭제합니다.`,
+            okLabel: '삭제',
+            onConfirm: () => {
+              selectedCat.items = selectedCat.items.filter((i) => i.id !== item.id);
+              state.rightItems = state.rightItems.filter((i) => i.id !== item.id);
+              if (editingItemId === item.id) editingItemId = null;
+              saveState();
+              renderHome();
+              renderSettingsPage();
+            }
+          });
+        });
+
+        row.appendChild(textSpan);
+        actions.appendChild(editBtn);
+        actions.appendChild(delBtn);
+      }
+
+      row.appendChild(actions);
       settingsItemList.appendChild(row);
     });
+
+    if (itemInputToFocus) {
+      itemInputToFocus.focus();
+      itemInputToFocus.select();
+    }
   }
 
   function renderSettingsPage() {
