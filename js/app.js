@@ -63,6 +63,8 @@ import { enableLongPressReorder } from './drag-reorder.js';
   const navManualBtn = document.getElementById('mobile-manual-btn');
   const navCalendarBtn = document.getElementById('mobile-calendar-btn');
   const navHomeBtn = document.getElementById('mobile-home-btn');
+  const homeSyncBtn = document.getElementById('home-sync-btn');
+  const homeSyncIcon = document.getElementById('home-sync-icon');
 
   const confirmModal = document.getElementById('confirm-modal');
   const confirmTitleEl = document.getElementById('confirm-modal-title');
@@ -378,6 +380,7 @@ import { enableLongPressReorder } from './drag-reorder.js';
     }
 
     if (page === 'home') {
+      updateHomeSyncButton();
       requestAnimationFrame(() => window.scrollTo(0, savedHomeScrollY));
     } else {
       window.scrollTo(0, 0);
@@ -753,12 +756,22 @@ import { enableLongPressReorder } from './drag-reorder.js';
   initPwaGuide({ showToast, setModalVisible });
   initAppUpdater();
 
+  function updateHomeSyncButton() {
+    if (homeSyncBtn) {
+      homeSyncBtn.hidden = !isSignedIn();
+    }
+  }
+
   setSyncUiRefreshListener(() => {
+    updateHomeSyncButton();
     if (currentPage === 'settings') settingsCtrl.renderSettingsPage();
   });
 
   async function runCloudSync(force = false, showSyncedToast = false) {
-    if (!isSignedIn()) return;
+    if (!isSignedIn()) {
+      updateHomeSyncButton();
+      return { ok: false, reason: 'not_signed_in' };
+    }
     const res = await syncChecklistWithCloud({
       getLocalSnapshot: getCloudSnapshot,
       applyMergedState: applyMergedCloudState,
@@ -776,8 +789,36 @@ import { enableLongPressReorder } from './drag-reorder.js';
         showToast(`${state.googleAuth.email} 계정과 동기화되었습니다.`);
       }
     }
+    updateHomeSyncButton();
+    return res;
   }
 
+  if (homeSyncBtn) {
+    homeSyncBtn.addEventListener('click', async () => {
+      if (!isSignedIn()) {
+        updateHomeSyncButton();
+        return;
+      }
+      homeSyncBtn.disabled = true;
+      if (homeSyncIcon) homeSyncIcon.classList.add('animate-spin');
+      try {
+        const res = await runCloudSync(true, false);
+        if (res && res.ok) {
+          showToast('클라우드 동기화가 완료되었습니다.');
+        } else if (res && res.reason === 'busy') {
+          showToast('이미 동기화 중입니다.');
+        } else {
+          showToast('동기화에 실패했습니다. 잠시 후 다시 시도해 주세요.');
+        }
+      } finally {
+        homeSyncBtn.disabled = false;
+        if (homeSyncIcon) homeSyncIcon.classList.remove('animate-spin');
+        updateHomeSyncButton();
+      }
+    });
+  }
+
+  updateHomeSyncButton();
   const justSignedIn = consumeJustSignedInFlag();
   if (isSignedIn()) {
     runCloudSync(justSignedIn, justSignedIn);
