@@ -254,14 +254,11 @@
           </div>
         </div>
 
-        <div class="w-full h-2 lg:h-2.5 bg-light-surface-container rounded-full overflow-hidden">
-          <div id="mobile-progress-bar" class="h-full bg-light-primary rounded-full transition-[width] duration-progress-fill ease-progress-fill" style="width: 0%;"></div>
-        </div>
-
         <!-- Category Strip (모바일에서는 헤더 내 가로 스트립, 데스크톱에서는 좌측 카드 내부로도 동기화) -->
-        <div id="mobile-category-tabs" class="category-scrollbar lg:hidden flex items-center gap-1.5 overflow-x-auto pt-0.5 pb-1.5 whitespace-nowrap" role="tablist" aria-label="카테고리 선택">
+        <div id="mobile-category-tabs" class="category-scrollbar lg:hidden flex items-center gap-1.5 overflow-x-auto pt-0.5 pb-1 whitespace-nowrap" role="tablist" aria-label="카테고리 선택">
           <!-- Rendered by JS -->
         </div>
+        <p class="lg:hidden font-label text-label-sm text-light-on-surface-variant pb-1 truncate">항목을 길게 눌러 드래그하면 순서를 바꿀 수 있습니다.</p>
       </header>
 
       <!-- History Edit Mode Banner -->
@@ -290,6 +287,7 @@
           <div id="desktop-category-tabs" class="hidden lg:flex flex-wrap items-center gap-2" role="tablist" aria-label="데스크톱 카테고리 선택">
             <!-- Rendered by JS -->
           </div>
+          <p class="hidden lg:block font-label text-label-sm text-light-on-surface-variant">항목을 길게 눌러 드래그하면 순서를 바꿀 수 있습니다.</p>
 
           <div id="mobile-catalog-list" class="flex-1 min-h-0 flex flex-col gap-1.5 lg:gap-2.5 overflow-y-auto pr-0.5">
             <!-- Rendered by JS -->
