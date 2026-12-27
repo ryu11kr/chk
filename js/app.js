@@ -215,16 +215,34 @@ import { enableLongPressReorder } from './drag-reorder.js';
     ghost.style.left = `${srcRect.left}px`;
     ghost.style.top = `${srcRect.top}px`;
     ghost.style.width = `${srcRect.width}px`;
-    ghost.style.transition = 'transform 300ms cubic-bezier(0.2, 0.8, 0.2, 1), opacity 300ms ease-out';
+    ghost.style.willChange = 'transform, opacity';
+    ghost.style.transform = 'translate3d(0, 0, 0)';
     ghost.textContent = item.text;
     document.body.appendChild(ghost);
+    // iOS Safari에서 첫 프레임이 중간 지점부터 그려지지 않도록 초기 레이아웃 확정
+    void ghost.offsetWidth;
 
-    requestAnimationFrame(() => {
+    const dx = destX - srcRect.left;
+    const dy = destY - srcRect.top;
+    if (typeof ghost.animate === 'function') {
+      ghost.animate(
+        [
+          { transform: 'translate3d(0, 0, 0)', opacity: 1 },
+          { transform: `translate3d(${dx}px, ${dy}px, 0)`, opacity: 0.85 },
+        ],
+        {
+          duration: 280,
+          easing: 'cubic-bezier(0.22, 0.61, 0.36, 1)',
+          fill: 'forwards',
+        }
+      );
+    } else {
+      ghost.style.transition = 'transform 280ms cubic-bezier(0.22, 0.61, 0.36, 1), opacity 280ms ease-out';
       requestAnimationFrame(() => {
-        ghost.style.transform = `translate(${destX - srcRect.left}px, ${destY - srcRect.top}px)`;
+        ghost.style.transform = `translate3d(${dx}px, ${dy}px, 0)`;
         ghost.style.opacity = '0.85';
       });
-    });
+    }
 
     setTimeout(() => {
       ghost.remove();
