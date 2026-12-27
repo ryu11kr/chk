@@ -224,39 +224,39 @@ import { enableLongPressReorder } from './drag-reorder.js';
 
     const dx = destX - srcRect.left;
     const dy = destY - srcRect.top;
-    if (typeof ghost.animate === 'function') {
-      ghost.animate(
-        [
-          { transform: 'translate3d(0, 0, 0)', opacity: 1 },
-          { transform: `translate3d(${dx}px, ${dy}px, 0)`, opacity: 0.85 },
-        ],
-        {
-          duration: 280,
-          easing: 'cubic-bezier(0.22, 0.61, 0.36, 1)',
-          fill: 'forwards',
-        }
-      );
-    } else {
-      ghost.style.transition = 'transform 280ms cubic-bezier(0.22, 0.61, 0.36, 1), opacity 280ms ease-out';
-      requestAnimationFrame(() => {
-        ghost.style.transform = `translate3d(${dx}px, ${dy}px, 0)`;
-        ghost.style.opacity = '0.85';
-      });
-    }
+    const durationMs = 280;
+    let startTime = null;
 
-    setTimeout(() => {
-      ghost.remove();
-      if (!isAdded(item.id)) {
-        const nowMs = Date.now();
-        state.rightItems.push({ id: item.id, text: item.text, checked: false, updatedAt: nowMs });
-        state.rightItemsOrderUpdatedAt = nowMs;
-        lastAddedRightItemId = item.id;
-        saveState();
-        renderCatalog();
-        renderRight(item.id);
-        rightEl.scrollTop = rightEl.scrollHeight;
+    // easeInOutCubic: 초반 급가속으로 iOS에서 중간 지점부터 시작해 보이는 현상 방지
+    const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+
+    const step = (now) => {
+      if (startTime === null) {
+        startTime = now;
       }
-    }, 290);
+      const raw = Math.min((now - startTime) / durationMs, 1);
+      const p = ease(raw);
+      ghost.style.transform = `translate3d(${dx * p}px, ${dy * p}px, 0)`;
+      ghost.style.opacity = String(1 - 0.15 * raw);
+
+      if (raw < 1) {
+        requestAnimationFrame(step);
+      } else {
+        ghost.remove();
+        if (!isAdded(item.id)) {
+          const nowMs = Date.now();
+          state.rightItems.push({ id: item.id, text: item.text, checked: false, updatedAt: nowMs });
+          state.rightItemsOrderUpdatedAt = nowMs;
+          lastAddedRightItemId = item.id;
+          saveState();
+          renderCatalog();
+          renderRight(item.id);
+          rightEl.scrollTop = rightEl.scrollHeight;
+        }
+      }
+    };
+
+    requestAnimationFrame(step);
   }
 
   function renderRight(newId) {
