@@ -492,6 +492,7 @@ export function createSettingsController({
   function bindEvents() {
     const googleLoginBtn = document.getElementById('google-login-btn');
     const googleLogoutBtn = document.getElementById('google-logout-btn');
+    const googleWithdrawBtn = document.getElementById('google-withdraw-btn');
     const googleAutoSyncEl = document.getElementById('google-auto-sync');
     const googleSyncNowBtn = document.getElementById('google-sync-now-btn');
     const catForm = document.getElementById('settings-cat-form');
@@ -520,6 +521,41 @@ export function createSettingsController({
         saveState({ skipCloud: true });
         renderSettingsGoogle();
         showToast('로그아웃되었습니다.');
+      });
+    }
+
+    if (googleWithdrawBtn) {
+      googleWithdrawBtn.addEventListener('click', () => {
+        openConfirm({
+          title: '서비스에서 탈퇴할까요?',
+          message: '탈퇴 시 서버에 저장된 동기화 데이터는 모두 삭제됩니다. 이 기기에 저장된 체크리스트·카테고리·달력 데이터는 삭제되지 않고 그대로 남습니다.',
+          okLabel: '탈퇴하기',
+          onConfirm: async () => {
+            googleWithdrawBtn.disabled = true;
+            const prevText = googleWithdrawBtn.textContent;
+            googleWithdrawBtn.textContent = '처리 중...';
+            const res = await deleteAllChecklistCloudData();
+            googleWithdrawBtn.disabled = false;
+            googleWithdrawBtn.textContent = prevText;
+
+            if (res && res.ok) {
+              signOutGoogle();
+              syncAuthStateFromSession();
+              state.googleAuth.lastSync = '';
+              saveState({ skipCloud: true });
+              renderSettingsGoogle();
+              showToast('서비스 탈퇴가 완료되었습니다. 서버 데이터는 삭제되었으며 기기 데이터는 유지됩니다.');
+            } else if (res && res.status === 401) {
+              signOutGoogle();
+              syncAuthStateFromSession();
+              saveState({ skipCloud: true });
+              renderSettingsGoogle();
+              showToast('로그인 세션이 만료되었습니다. 다시 로그인한 뒤 탈퇴를 진행해 주세요.');
+            } else {
+              showToast('서버 데이터 삭제에 실패했습니다. 잠시 후 다시 시도해 주세요.');
+            }
+          }
+        });
       });
     }
 

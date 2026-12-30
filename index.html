@@ -454,6 +454,11 @@
                 <span class="material-symbols-outlined text-[18px]" aria-hidden="true">sync</span>
                 <span id="google-sync-now-label" data-design-text-token="label-md">지금 동기화</span>
               </button>
+
+              <div class="pt-2 border-t border-light-outline-variant flex items-center justify-between gap-2">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">탈퇴 시 서버에 저장된 동기화 데이터가 삭제됩니다</span>
+                <button id="google-withdraw-btn" type="button" class="px-2.5 py-1 rounded border-[1.5px] border-light-error/40 bg-light-surface-container-lowest text-light-error hover:bg-light-error-container font-label text-label-sm shrink-0 transition-colors">서비스 탈퇴</button>
+              </div>
             </div>
           </div>
         </section>
@@ -564,7 +569,7 @@
           </li>
           <li class="p-3.5 rounded bg-light-surface-container-lowest border-[1.5px] border-light-outline-variant flex flex-col gap-1">
             <span data-design-text-token="label-lg" class="font-label text-label-lg text-light-primary">5. 설정 · 카테고리·항목 편집 · Google 동기화</span>
-            <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface">하단 <strong>설정</strong>에서 카테고리와 각 카테고리 항목을 추가·수정(연필)·삭제(휴지통)할 수 있고, <strong>선택 삭제</strong>로 여러 항목을 한 번에 지우거나 카테고리 왼쪽 손잡이(⋮⋮)를 드래그해 순서를 바꿀 수 있습니다. 카테고리별 항목 관리 탭을 <strong>꾹 누르면 기본 항목 초기화 또는 전체 삭제</strong>도 가능합니다. <strong>Google 계정으로 로그인</strong>하면 로그인 전 데이터와 클라우드 데이터가 자동 병합되어 다른 기기에서도 동기화됩니다.</span>
+            <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface">하단 <strong>설정</strong>에서 카테고리와 각 카테고리 항목을 추가·수정(연필)·삭제(휴지통)할 수 있고, <strong>선택 삭제</strong>로 여러 항목을 한 번에 지우거나 카테고리 왼쪽 손잡이(⋮⋮)를 드래그해 순서를 바꿀 수 있습니다. 카테고리별 항목 관리 탭을 <strong>꾹 누르면 기본 항목 초기화 또는 전체 삭제</strong>도 가능합니다. <strong>Google 계정으로 로그인</strong>하면 로그인 전 데이터와 클라우드 데이터가 자동 병합·동기화되며, <strong>서비스 탈퇴</strong> 시 서버 데이터만 삭제되고 기기 데이터는 유지됩니다.</span>
           </li>
         </ol>
 
@@ -606,6 +611,41 @@
               <span>지인에게 앱 추천하기</span>
             </button>
           </div>
+        </section>
+
+        <!-- UXPWA의 다른 무광고 웹앱 -->
+        <section class="p-3.5 rounded bg-light-surface-container-lowest border-[1.5px] border-light-outline-variant flex flex-col gap-2.5" aria-labelledby="uxpwa-family-heading">
+          <div class="flex flex-col gap-1">
+            <div class="flex items-center gap-1.5">
+              <span class="material-symbols-outlined text-[18px] text-light-primary shrink-0" aria-hidden="true">apps</span>
+              <h2 id="uxpwa-family-heading" class="font-title text-title-md text-light-on-surface">UXPWA의 다른 무광고 웹앱</h2>
+            </div>
+            <p class="font-body text-body-md text-light-on-surface-variant">기술보다 사람을 생각합니다. 일상 속 작은 불편함을 해결하는 10가지 실용 웹 서비스를 무료로 만나보세요.</p>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <a href="https://todo.uxpwa.com/" target="_blank" rel="noopener noreferrer" class="px-3 py-2.5 rounded border-[1.5px] border-light-outline-variant bg-light-surface-container-low hover:border-light-primary flex flex-col gap-0.5 transition-colors">
+              <span class="font-label text-label-lg text-light-on-surface">투두첩</span>
+              <span class="font-body text-body-md text-light-on-surface-variant">할 일·일정 관리</span>
+            </a>
+            <a href="https://tts.uxpwa.com/" target="_blank" rel="noopener noreferrer" class="px-3 py-2.5 rounded border-[1.5px] border-light-outline-variant bg-light-surface-container-low hover:border-light-primary flex flex-col gap-0.5 transition-colors">
+              <span class="font-label text-label-lg text-light-on-surface">낭독첩</span>
+              <span class="font-body text-body-md text-light-on-surface-variant">웹페이지 본문 음성 낭독</span>
+            </a>
+            <a href="https://stt.uxpwa.com/" target="_blank" rel="noopener noreferrer" class="px-3 py-2.5 rounded border-[1.5px] border-light-outline-variant bg-light-surface-container-low hover:border-light-primary flex flex-col gap-0.5 transition-colors">
+              <span class="font-label text-label-lg text-light-on-surface">받아첩</span>
+              <span class="font-body text-body-md text-light-on-surface-variant">실시간 음성 텍스트 변환</span>
+            </a>
+            <a href="https://cam.uxpwa.com/" target="_blank" rel="noopener noreferrer" class="px-3 py-2.5 rounded border-[1.5px] border-light-outline-variant bg-light-surface-container-low hover:border-light-primary flex flex-col gap-0.5 transition-colors">
+              <span class="font-label text-label-lg text-light-on-surface">찰칵첩</span>
+              <span class="font-body text-body-md text-light-on-surface-variant">나만의 사진 워터마크</span>
+            </a>
+          </div>
+
+          <a href="https://www.uxpwa.com/" target="_blank" rel="noopener noreferrer" class="px-3 py-2.5 rounded border-[1.5px] border-light-outline-variant bg-light-surface-container-low hover:border-light-primary flex items-center justify-between gap-2 font-label text-label-md text-light-on-surface transition-colors">
+            <span>UXPWA 전체 서비스 보기 (버스첩·물때첩 등 10종)</span>
+            <span class="material-symbols-outlined text-[18px] text-light-primary shrink-0" aria-hidden="true">open_in_new</span>
+          </a>
         </section>
 
         <!-- 앱 정보 · 약관 (전역 지침 8) -->

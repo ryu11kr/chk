@@ -67,7 +67,7 @@
             "@type": "HowToStep",
             "position": 4,
             "name": "설정 및 Google 클라우드 동기화",
-            "text": "설정에서 카테고리와 항목을 추가·수정·삭제·순서 변경하고, Google 계정으로 로그인하면 스마트폰과 PC에서 데이터를 동기화할 수 있습니다."
+            "text": "설정에서 카테고리와 항목을 추가·수정·삭제·순서 변경하고, Google 계정으로 로그인하면 스마트폰과 PC에서 데이터를 동기화할 수 있습니다. 서비스 탈퇴 시 서버 데이터만 삭제되며 기기 데이터는 유지됩니다."
           }
         ]
       },
@@ -88,6 +88,14 @@
             "acceptedAnswer": {
               "@type": "Answer",
               "text": "로그인 전에 추가한 카테고리·항목·달력 기록은 삭제되지 않고 기존 클라우드 데이터와 안전하게 병합된 뒤 동기화됩니다."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "서비스 탈퇴를 하면 기기에 저장된 데이터도 삭제되나요?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "아니요. 설정의 서비스 탈퇴를 누르면 서버(클라우드)에 저장된 동기화 데이터만 삭제되며, 이 기기에 저장된 체크리스트·카테고리·달력 데이터는 그대로 유지됩니다."
             }
           }
         ]
@@ -117,6 +125,17 @@
     .faq-item:first-of-type { border-top: none; padding-top: 0; }
     .faq-item h3 { font-size: 15px; color: #181D19; margin: 0 0 4px; }
     .faq-item p { font-size: 14px; color: #3F4942; margin: 0; }
+    .family-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+    .family-head p { margin: 4px 0 0; font-size: 14px; color: #3F4942; }
+    .family-ext { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 700; color: #005232; text-decoration: none; padding: 6px 10px; border: 1.5px solid #BFC9C0; border-radius: 6px; background: #FBFDF9; }
+    .family-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 10px; }
+    @media (max-width: 520px) { .family-grid { grid-template-columns: 1fr; } }
+    .family-item { display: flex; flex-direction: column; gap: 2px; padding: 12px; border: 1.5px solid #DEE5DF; border-radius: 8px; background: #FBFDF9; text-decoration: none; }
+    .family-item:hover { border-color: #005232; }
+    .family-item strong { font-size: 15px; color: #005232; }
+    .family-item span { font-size: 13px; color: #3F4942; }
+    .family-all { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 11px 12px; border: 1.5px solid #DEE5DF; border-radius: 8px; background: #FBFDF9; text-decoration: none; font-size: 14px; font-weight: 700; color: #181D19; }
+    .family-all:hover { border-color: #005232; color: #005232; }
     footer { text-align: center; font-size: 13px; color: #526056; margin-top: 24px; }
     footer a { color: #005232; margin: 0 8px; }
   </style>
@@ -154,7 +173,7 @@
         </li>
         <li>
           <strong class="title">5. 설정 · 카테고리·항목 편집 · Google 동기화</strong>
-          <p>하단 <strong>설정</strong>에서 카테고리와 각 카테고리 항목을 추가(쉼표로 복수 등록 가능)·수정(연필)·삭제(휴지통)할 수 있고, <strong>선택 삭제</strong>로 여러 항목을 한 번에 지우거나 카테고리 왼쪽 손잡이(⋮⋮)를 드래그해 순서를 바꿀 수 있습니다. 카테고리별 항목 관리 탭을 <strong>꾹 누르면 기본 항목 초기화 또는 전체 삭제</strong>도 가능합니다. <strong>Google 계정으로 로그인</strong>하면 로그인 전 데이터와 클라우드 데이터가 자동 병합되어 다른 기기에서도 동기화됩니다.</p>
+          <p>하단 <strong>설정</strong>에서 카테고리와 각 카테고리 항목을 추가(쉼표로 복수 등록 가능)·수정(연필)·삭제(휴지통)할 수 있고, <strong>선택 삭제</strong>로 여러 항목을 한 번에 지우거나 카테고리 왼쪽 손잡이(⋮⋮)를 드래그해 순서를 바꿀 수 있습니다. 카테고리별 항목 관리 탭을 <strong>꾹 누르면 기본 항목 초기화 또는 전체 삭제</strong>도 가능합니다. <strong>Google 계정으로 로그인</strong>하면 로그인 전 데이터와 클라우드 데이터가 자동 병합되어 다른 기기에서도 동기화되며, <strong>지금 동기화</strong>와 <strong>로그아웃</strong>, <strong>서비스 탈퇴</strong>(서버 데이터만 삭제·기기 데이터 유지), <strong>이 기기 데이터 초기화</strong>를 지원합니다.</p>
         </li>
       </ol>
     </section>
@@ -183,6 +202,42 @@
         <h3>로그인 전에 작성한 데이터는 로그인 후 사라지나요?</h3>
         <p>아니요. 로그인 전에 추가한 카테고리·항목·달력 기록은 사라지지 않고 기존 클라우드 데이터와 안전하게 병합된 뒤 동기화됩니다.</p>
       </article>
+      <article class="faq-item">
+        <h3>서비스 탈퇴를 하면 기기에 저장된 데이터도 삭제되나요?</h3>
+        <p>아니요. 설정의 <strong>서비스 탈퇴</strong>를 누르면 서버(클라우드)에 저장된 동기화 데이터만 삭제되며, 이 기기에 저장된 체크리스트·카테고리·달력 데이터는 그대로 유지됩니다. 기기 데이터까지 비우려면 설정의 <strong>이 기기 데이터 초기화</strong>를 이용해 주세요.</p>
+      </article>
+    </section>
+
+    <section class="section" aria-labelledby="guide-family-title">
+      <div class="family-head">
+        <div>
+          <h2 id="guide-family-title" style="margin-bottom: 0;">UXPWA의 다른 무광고 웹앱</h2>
+          <p>기술보다 사람을 생각합니다. 일상 속 작은 불편함을 해결하는 10가지 실용 웹 서비스를 무료로 만나보세요.</p>
+        </div>
+        <a class="family-ext" href="https://www.uxpwa.com/" target="_blank" rel="noopener noreferrer">uxpwa.com 방문 ↗</a>
+      </div>
+      <div class="family-grid">
+        <a class="family-item" href="https://todo.uxpwa.com/" target="_blank" rel="noopener noreferrer">
+          <strong>투두첩</strong>
+          <span>할 일·일정 관리</span>
+        </a>
+        <a class="family-item" href="https://tts.uxpwa.com/" target="_blank" rel="noopener noreferrer">
+          <strong>낭독첩</strong>
+          <span>웹페이지 본문 음성 낭독</span>
+        </a>
+        <a class="family-item" href="https://stt.uxpwa.com/" target="_blank" rel="noopener noreferrer">
+          <strong>받아첩</strong>
+          <span>실시간 음성 텍스트 변환</span>
+        </a>
+        <a class="family-item" href="https://cam.uxpwa.com/" target="_blank" rel="noopener noreferrer">
+          <strong>찰칵첩</strong>
+          <span>나만의 사진 워터마크</span>
+        </a>
+      </div>
+      <a class="family-all" href="https://www.uxpwa.com/" target="_blank" rel="noopener noreferrer">
+        <span>UXPWA 전체 서비스 보기 (버스첩·물때첩 등 10종)</span>
+        <span aria-hidden="true">↗</span>
+      </a>
     </section>
 
     <footer>

@@ -462,13 +462,17 @@ export async function pushChecklistStateToCloud(snapshot) {
 }
 
 export async function deleteAllChecklistCloudData() {
-  if (!isSignedIn()) return { ok: false };
+  if (!isSignedIn()) return { ok: false, reason: 'not_signed_in' };
   try {
     await callCheckSync('POST', { action: 'delete_all' });
     clearCloudDirty();
     return { ok: true };
-  } catch {
-    return { ok: false };
+  } catch (err) {
+    return {
+      ok: false,
+      status: err && err.status ? err.status : 0,
+      error: err && err.message ? err.message : String(err)
+    };
   }
 }
 

@@ -390,11 +390,11 @@ import { enableLongPressReorder } from './drag-reorder.js';
       calendarCtrl.renderCalendar();
     }
     if (page === 'manual') {
-      const manualUrl = `${window.location.origin}/#/manual`;
+      const manualUrl = `${window.location.origin}/guide.html`;
       const urlDisp = document.getElementById('manual-url-display');
       const extLink = document.getElementById('manual-external-link');
       if (urlDisp) urlDisp.textContent = manualUrl;
-      if (extLink) extLink.href = manualUrl;
+      if (extLink) extLink.href = './guide.html';
     }
 
     if (page === 'home') {
